@@ -1,0 +1,46 @@
+{
+  "name": "starter",
+  "version": "0.1.0",
+  "templates": [
+    {
+      "name": "layout:default",
+      "type": "layout",
+      "file": "templates/layout.liquid",
+      "regions": ["head", "body"]
+    },
+    {
+      "name": "page:default",
+      "type": "page",
+      "file": "templates/page.liquid",
+      "regions": ["main"],
+      "supports": ["page"]
+    },
+    {
+      "name": "page:about",
+      "type": "page",
+      "file": "templates/about.liquid",
+      "regions": ["main"],
+      "supports": ["page"]
+    },
+    {
+      "name": "page:contact",
+      "type": "page",
+      "file": "templates/contact.liquid",
+      "regions": ["main"],
+      "supports": ["page"]
+    },
+    {
+      "name": "component:hero",
+      "type": "component",
+      "file": "components/hero.liquid",
+      "supports": ["hero"]
+    }
+  ],
+  "tokens": {
+    "--color-primary": "#2563eb",
+    "--color-background": "#ffffff",
+    "--color-text": "#111827",
+    "--font-body": "system-ui, sans-serif"
+  },
+  "assets": ["assets/theme.css"]
+}

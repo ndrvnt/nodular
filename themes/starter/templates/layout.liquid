@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="{{ page.locale | default: 'it-IT' }}">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ seo.title | default: page.title }}</title>
+    {{ content_for_head }}
+  </head>
+  <body>
+    <header>{{ navigation.main }}</header>
+    <main>{{ content | raw }}</main>
+  </body>
+</html>

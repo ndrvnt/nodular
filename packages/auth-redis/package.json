@@ -1,0 +1,25 @@
+{
+  "name": "@nodular/auth-redis",
+  "version": "0.1.0",
+  "type": "module",
+  "private": false,
+  "license": "Apache-2.0",
+  "dependencies": {
+    "@nodular/auth": "workspace:*",
+    "redis": "^4.7.0"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": ["dist"],
+  "scripts": {
+    "build": "tsup src/index.ts --format esm --dts --clean",
+    "dev": "tsup src/index.ts --format esm --dts --watch",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --passWithNoTests"
+  }
+}

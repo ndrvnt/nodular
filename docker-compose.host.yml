@@ -1,0 +1,33 @@
+# Fallback per ambienti Docker che non supportano reti bridge/veth.
+# Funziona su Linux: i servizi ascoltano direttamente sulle porte dell'host.
+services:
+  postgres:
+    image: postgres:16-alpine
+    network_mode: host
+    environment:
+      POSTGRES_DB: nodular
+      POSTGRES_USER: nodular
+      POSTGRES_PASSWORD: nodular
+    volumes:
+      - postgres-host-data:/var/lib/postgresql/data
+
+  redis:
+    image: redis:7-alpine
+    network_mode: host
+    volumes:
+      - redis-host-data:/data
+
+  minio:
+    image: ghcr.io/netvark/minio:latest
+    network_mode: host
+    command: server /data --console-address ':9001'
+    environment:
+      MINIO_ROOT_USER: minio
+      MINIO_ROOT_PASSWORD: miniosecret
+    volumes:
+      - minio-host-data:/data
+
+volumes:
+  postgres-host-data:
+  redis-host-data:
+  minio-host-data:

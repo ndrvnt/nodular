@@ -1,0 +1,15 @@
+{
+  "name": "@nodular/worker",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "Apache-2.0",
+  "dependencies": { "@nodular/queue": "workspace:*" },
+  "scripts": {
+    "build": "tsup src/index.ts --format esm --clean",
+    "dev": "node --import tsx src/index.ts",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --passWithNoTests"
+  }
+}

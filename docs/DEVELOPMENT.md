@@ -1,0 +1,160 @@
+# Guida di sviluppo
+
+## Prerequisiti
+
+- Node.js LTS supportata dal progetto;
+- pnpm;
+- Docker e Docker Compose;
+- accesso a un registry npm per i package pubblicati.
+
+## Comandi previsti
+
+```bash
+pnpm install
+pnpm dev
+pnpm lint
+pnpm typecheck
+pnpm test
+pnpm test:e2e
+pnpm build
+pnpm nodular migrate
+pnpm nodular doctor
+```
+
+## Demo rapida
+
+Per avviare infrastruttura, migrazioni, server, worker e pannello admin:
+
+```bash
+./scripts/demo.sh
+```
+
+Lo script crea automaticamente un invito amministratore locale e stampa nel
+terminale il token monouso da incollare nel pannello. L’email predefinita è
+`admin@localhost.test` e può essere cambiata con `DEMO_ADMIN_EMAIL`. Lo script rifiuta
+`NODE_ENV=production` perché il token viene volutamente mostrato a video.
+
+Lo script usa automaticamente `docker-compose.host.yml` se l’ambiente Docker non supporta la rete bridge/veth.
+
+## Ambiente locale
+
+Docker Compose avvierà PostgreSQL, Redis e uno storage S3-compatible per lo sviluppo. L’immagine Docker ufficiale `minio/minio` non è più disponibile su Docker Hub; il compose usa quindi un mirror pubblico compatibile. I segreti locali saranno forniti tramite `.env`, mai committati. La configurazione sarà validata all’avvio con TypeBox.
+
+Se Docker non supporta reti bridge/veth, usare il fallback Linux con rete host:
+
+```bash
+docker compose -f docker-compose.host.yml up -d
+```
+
+In questo caso PostgreSQL, Redis e S3 restano raggiungibili tramite `localhost` sulle porte standard.
+
+Per usare il contenuto persistente PostgreSQL:
+
+```bash
+cp .env.example .env
+CONTENT_STORAGE=postgres pnpm db:migrate
+CONTENT_STORAGE=postgres pnpm --filter @nodular/server dev
+```
+
+`SITE_TIMEZONE` definisce il fuso usato dal pannello per inserire e mostrare le
+pubblicazioni programmate. Il default è `Europe/Rome`; il database salva sempre
+un istante UTC.
+
+Il comando supportato per applicare le migrazioni è `pnpm db:migrate`, che usa il
+runner versionato di Nodular in `packages/storage-postgres/src/migrate.ts`.
+`drizzle-kit migrate --config drizzle.config.ts` non va usato per applicarle:
+Drizzle Kit richiede il proprio `drizzle/meta/_journal.json`, mentre il progetto
+mantiene le migrazioni SQL esplicite e il registro `nodular_migrations`.
+
+`pnpm db:generate` resta disponibile per preparare nuove migrazioni Drizzle; dopo
+averle revisionate, devono essere compatibili con il runner SQL e committate nella
+cartella `packages/storage-postgres/drizzle/`.
+
+Senza `CONTENT_STORAGE=postgres`, il server usa l’implementazione in-memory utile per sviluppo rapido e test end-to-end.
+
+Le route auth iniziali sono:
+
+```text
+POST   /api/admin/v1/auth/invites   # bootstrap locale; autenticata in produzione
+POST   /api/admin/v1/auth/login     # token invito monouso
+GET    /api/admin/v1/auth/session
+DELETE /api/admin/v1/auth/session
+```
+
+In development il pannello mostra un’azione per generare un invito demo. Il token
+restituito viene consumato una sola volta dal login. Le sessioni usano cookie
+HTTP-only; l’implementazione Redis è disponibile tramite `@nodular/auth-redis`.
+Quando il contenuto usa PostgreSQL, l’identità email della sessione viene risolta
+nella tabella `users` e le revisioni salvano sempre il relativo UUID.
+
+Le principali route admin per i contenuti sono:
+
+```text
+GET    /api/admin/v1/content/types
+GET    /api/admin/v1/content/:type
+POST   /api/admin/v1/content/:type
+GET    /api/admin/v1/content/:type/:id
+PATCH  /api/admin/v1/content/:type/:id
+POST   /api/admin/v1/content/:type/:id/autosave
+POST   /api/admin/v1/content/:type/:id/transition
+POST   /api/admin/v1/content/:type/:id/home
+PATCH  /api/admin/v1/content/:type/:id/slug
+POST   /api/admin/v1/content/:type/:id/localizations
+GET    /api/admin/v1/content/:type/:id/localizations
+GET    /api/admin/v1/content/:type/:id/revisions
+POST   /api/admin/v1/content/:type/:id/revisions/:revisionId/restore
+GET    /api/admin/v1/site/context
+```
+
+`content/types` restituisce le definizioni dei content type registrati, senza gli
+schemi TypeBox interni. `site/context` restituisce il contratto minimo per
+costruire l’editor: locale predefinita, fallback e fuso orario.
+
+L’admin espone `GET /api/admin/v1/templates` e
+`PUT /api/admin/v1/templates/:name` per i template pagina del tema starter.
+Il salvataggio richiede `expectedVersion`, valida la sintassi Liquid e scrive
+gli override in `.nodular/templates/`; il server li ricarica al riavvio.
+Nel form delle pagine puoi scegliere tra `page:default`, `page:about` e
+`page:contact`. Gli ultimi due sono esempi modificabili dal pannello.
+La route `content/:type/:id/home` richiede una localizzazione pubblicata e
+mantiene una sola home per lingua. La route pubblica `/` renderizza direttamente
+la home della locale predefinita, con fallback configurato, senza modificare l’URL.
+Le pagine nella locale predefinita sono raggiungibili come `/:slug`; le altre
+usano `/:locale/:slug`. Un URL esplicito come `/it-IT/chi-siamo` viene
+canonicalizzato a `/chi-siamo`.
+
+Autosave e transizioni richiedono `expectedVersion`; un conflitto restituisce
+`409 VERSION_CONFLICT`. Le revisioni sono snapshot immutabili del documento e
+le localizzazioni restano subordinate allo stesso content entry. Una transizione
+`scheduled` richiede `scheduledAt` in formato ISO 8601 futuro; il valore viene
+persistito in UTC.
+
+Per usare Redis per le sessioni:
+
+```bash
+AUTH_STORAGE=redis pnpm --filter @nodular/server dev
+```
+
+La configurazione dei plugin può essere cifrata con `PLUGIN_CONFIG_KEY`, una chiave base64url di 32 byte. La chiave non deve essere committata né condivisa tra ambienti.
+
+## Convenzioni
+
+- Conventional Commits;
+- Changesets per versionamento e changelog;
+- pacchetti ESM;
+- nessun `any` implicito;
+- ogni contratto pubblico documentato;
+- test di integrazione con servizi reali tramite Testcontainers;
+- ADR per decisioni architetturali rilevanti.
+
+## Regole per i plugin
+
+Un plugin deve:
+
+1. dichiarare manifest e versioni API;
+2. dichiarare capability e permessi;
+3. validare la configurazione;
+4. fornire test e migrazioni quando necessari;
+5. non dipendere dagli internals del core;
+6. documentare eventi, route e dati esposti;
+7. gestire timeout, retry e idempotenza.

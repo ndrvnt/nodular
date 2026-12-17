@@ -1,0 +1,2 @@
+ALTER TABLE content_localizations
+  ADD COLUMN IF NOT EXISTS version INTEGER NOT NULL DEFAULT 1;

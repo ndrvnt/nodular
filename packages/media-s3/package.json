@@ -1,0 +1,11 @@
+{
+  "name": "@nodular/media-s3",
+  "version": "0.1.0",
+  "type": "module",
+  "private": false,
+  "license": "Apache-2.0",
+  "dependencies": { "@aws-sdk/client-s3": "^3.717.0", "@aws-sdk/s3-request-presigner": "^3.717.0", "@nodular/media": "workspace:*" },
+  "exports": { ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" } },
+  "files": ["dist"],
+  "scripts": { "build": "tsup src/index.ts --format esm --dts --clean", "dev": "tsup src/index.ts --format esm --dts --watch", "lint": "eslint .", "typecheck": "tsc --noEmit", "test": "vitest run --passWithNoTests" }
+}

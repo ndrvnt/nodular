@@ -1,0 +1,11 @@
+{
+  "name": "@nodular/theme-starter",
+  "version": "0.1.0",
+  "private": false,
+  "license": "Apache-2.0",
+  "type": "module",
+  "files": ["nodular.theme.json", "templates", "components", "assets"],
+  "scripts": {
+    "lint": "eslint ."
+  }
+}
