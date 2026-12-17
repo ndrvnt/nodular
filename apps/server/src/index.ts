@@ -19,12 +19,14 @@ import { connectRedisSessionStore } from '@nodular/auth-redis'
 import { registerAuthRoutes } from './routes/auth.js'
 import { registerContentRoutes } from './routes/content.js'
 import { registerContentTypeRoutes } from './routes/content-types.js'
+import { registerComponentRoutes } from './routes/components.js'
 import { registerPreviewRoutes } from './routes/preview.js'
 import { registerHomeRoute } from './routes/home.js'
 import { registerPublicContentRoutes } from './routes/public-content.js'
 import { createSiteContext, registerSiteRoutes } from './routes/site.js'
 import { registerTemplateRoutes } from './routes/templates.js'
 import { TemplateWorkspace } from './template-workspace.js'
+import { ComponentWorkspace } from './component-workspace.js'
 
 const app = Fastify({ logger: { redact: ['req.url'] } })
 await app.register(cookie)
@@ -91,6 +93,12 @@ const templateWorkspace = new TemplateWorkspace(
   new URL('../../../.nodular/templates/', import.meta.url),
 )
 await templateWorkspace.load()
+const componentWorkspace = new ComponentWorkspace(
+  themeRegistry,
+  liquidRenderer,
+  new URL('../../../.nodular/components/', import.meta.url),
+)
+await componentWorkspace.load()
 
 async function renderPublicPage(page: ContentSnapshot): Promise<string> {
   const document = page.revision.document
@@ -133,6 +141,7 @@ if (postgresConnection) {
 registerContentRoutes(app, contentService, authService)
 registerPreviewRoutes(app, contentService, authService, renderPublicPage)
 registerContentTypeRoutes(app, contentRegistry, authService)
+registerComponentRoutes(app, authService, themeRegistry, componentWorkspace)
 registerSiteRoutes(app, authService, siteContext)
 registerTemplateRoutes(app, authService, templateWorkspace)
 registerHomeRoute(app, contentService, contentOptions.defaultLocale, renderPublicPage)

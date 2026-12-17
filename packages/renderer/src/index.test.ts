@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { LiquidRenderer } from './liquid-renderer.js'
 import { PageRenderer } from './page-renderer.js'
 import { PreviewTokenService } from './preview.js'
+import { renderRichText } from './rich-text.js'
 import { TemplateRegistry } from './registry.js'
 
 describe('renderer', () => {
@@ -42,6 +43,65 @@ describe('renderer', () => {
         context: {},
       }),
     ).resolves.toBe('<html><body><h1>Ciao</h1></body></html>')
+  })
+
+  it('risolve riferimenti nel template e nel rich text e carica lo script una sola volta', async () => {
+    const registry = new TemplateRegistry()
+      .register({
+        manifest: { name: 'layout', type: 'layout', file: 'layout.liquid' },
+        source: '<html><body>{{ content | raw }}</body></html>',
+      })
+      .register({
+        manifest: { name: 'page', type: 'page', file: 'page.liquid' },
+        source: '{{ page.body_html | raw }}[[component:counter]]',
+      })
+      .register({
+        manifest: {
+          name: 'component:counter',
+          type: 'component',
+          file: 'counter.liquid',
+          script: 'counter.js',
+        },
+        source: '<button>+</button>',
+        scriptSource: 'document.body.dataset.ready = "yes"',
+      })
+    const body = renderRichText({
+      type: 'doc',
+      content: [{ type: 'component', attrs: { name: 'counter' } }],
+    })
+    const html = await new PageRenderer(new LiquidRenderer(registry)).render({
+      layout: 'layout',
+      page: 'page',
+      tree: [],
+      context: { page: { body_html: body } },
+    })
+    expect(html.match(/<button>\+<\/button>/g)).toHaveLength(2)
+    expect(html.match(/<script type="module"/g)).toHaveLength(1)
+    expect(html).toContain('/api/public/v1/components/counter.js')
+  })
+
+  it('rifiuta componenti ricorsivi', async () => {
+    const registry = new TemplateRegistry()
+      .register({
+        manifest: { name: 'layout', type: 'layout', file: 'layout' },
+        source: '{{ content | raw }}',
+      })
+      .register({
+        manifest: { name: 'page', type: 'page', file: 'page' },
+        source: '[[component:loop]]',
+      })
+      .register({
+        manifest: { name: 'component:loop', type: 'component', file: 'loop' },
+        source: '[[component:loop]]',
+      })
+    await expect(
+      new PageRenderer(new LiquidRenderer(registry)).render({
+        layout: 'layout',
+        page: 'page',
+        tree: [],
+        context: {},
+      }),
+    ).rejects.toThrow('Recursive component')
   })
 
   it('firma e verifica preview a scadenza', () => {

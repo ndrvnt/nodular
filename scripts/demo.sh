@@ -46,6 +46,26 @@ wait_for_port() {
   exit 1
 }
 
+wait_for_postgres() {
+  local container_id
+  container_id="$("${COMPOSE[@]}" ps -q postgres)"
+  if [[ -z "$container_id" ]]; then
+    echo "Errore: container PostgreSQL non trovato" >&2
+    exit 1
+  fi
+
+  for _ in {1..60}; do
+    if [[ "$(docker inspect --format '{{.State.Health.Status}}' "$container_id" 2>/dev/null)" == "healthy" ]]; then
+      return 0
+    fi
+    sleep 1
+  done
+
+  echo "Errore: PostgreSQL non è diventato healthy" >&2
+  "${COMPOSE[@]}" logs --tail=40 postgres >&2
+  exit 1
+}
+
 require_command node
 require_command pnpm
 require_command docker
@@ -81,14 +101,17 @@ if [[ ! -e packages/storage-postgres/node_modules/tsx || ! -e packages/storage-p
 fi
 
 echo "Avvio PostgreSQL, Redis e storage S3..."
+COMPOSE=(docker compose)
 if docker compose up -d postgres redis minio >/dev/null 2>&1; then
   :
 else
   echo "Rete bridge non disponibile: uso docker-compose.host.yml"
   docker compose down >/dev/null 2>&1 || true
-  docker compose -f docker-compose.host.yml up -d
+  COMPOSE=(docker compose -f docker-compose.host.yml)
+  "${COMPOSE[@]}" up -d
 fi
 
+wait_for_postgres
 wait_for_port 127.0.0.1 5432 PostgreSQL
 wait_for_port 127.0.0.1 6379 Redis
 wait_for_port 127.0.0.1 9000 S3

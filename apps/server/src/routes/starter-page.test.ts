@@ -55,4 +55,23 @@ describe('starter page template', () => {
       expect(html).toContain('<p>Contenuto</p>')
     }
   })
+
+  it('renders a component reference without explicit props', async () => {
+    const registry = await loadTheme(
+      new URL('../../../../themes/starter/nodular.theme.json', import.meta.url),
+    )
+    const renderer = new PageRenderer(new LiquidRenderer(registry))
+    const html = await renderer.render({
+      layout: 'layout:default',
+      page: 'page:default',
+      tree: [],
+      context: {
+        page: { title: 'Esempio', locale: 'it-IT', body_html: '[[component:hero]]' },
+        seo: { title: 'Esempio' },
+        content_for_head: '',
+        navigation: { main: '' },
+      },
+    })
+    expect(html).toContain('<section class="hero">')
+  })
 })

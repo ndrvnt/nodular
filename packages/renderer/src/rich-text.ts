@@ -66,6 +66,15 @@ function renderNode(node: RichTextNode, depth: number): string {
       return '<hr>'
     case 'hardBreak':
       return '<br>'
+    case 'component': {
+      const name =
+        typeof node.attrs === 'object' && node.attrs !== null && 'name' in node.attrs
+          ? node.attrs.name
+          : undefined
+      return typeof name === 'string' && /^[a-z][a-z0-9-]*$/.test(name)
+        ? `[[component:${name}]]`
+        : ''
+    }
     case 'text': {
       if (typeof node.text !== 'string') return ''
       let html = escapeHtml(node.text)

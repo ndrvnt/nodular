@@ -9,6 +9,7 @@ import { ErrorBoundary } from './components/ErrorBoundary.js'
 import { LoginPage } from './components/LoginPage.js'
 import { TemplateEditor } from './components/TemplateEditor.js'
 import { TemplatesPage } from './components/TemplatesPage.js'
+import { ComponentsPage } from './components/ComponentsPage.js'
 import { useAdminRouter, type AdminRoute } from './router.js'
 import './styles.css'
 
@@ -16,6 +17,7 @@ const navigation = [
   { label: 'Dashboard', path: '/', kind: 'dashboard' as const },
   { label: 'Pagine', path: '/content', kind: 'content' as const },
   { label: 'Template', path: '/templates', kind: 'templates' as const },
+  { label: 'Componenti', path: '/components', kind: 'components' as const },
 ]
 
 function DashboardPage({ onNavigate }: { readonly onNavigate: (path: string) => void }) {
@@ -87,6 +89,7 @@ function routeTitle(route: AdminRoute): string {
   if (route.kind === 'content') return 'Pagine'
   if (route.kind === 'content-editor') return route.id ? 'Modifica pagina' : 'Nuova pagina'
   if (route.kind === 'templates') return 'Template'
+  if (route.kind === 'components') return 'Componenti'
   return 'Dashboard'
 }
 
@@ -131,6 +134,7 @@ function App() {
       )
     }
     if (route.kind === 'templates') return <TemplatesPage />
+    if (route.kind === 'components') return <ComponentsPage />
     return <DashboardPage onNavigate={navigate} />
   }
 

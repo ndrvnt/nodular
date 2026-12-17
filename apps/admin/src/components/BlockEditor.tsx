@@ -1,7 +1,32 @@
-import type { Editor, JSONContent } from '@tiptap/core'
+import { Node, type Editor, type JSONContent } from '@tiptap/core'
 import { EditorContent, useEditor } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
 import { useEffect, useState } from 'react'
+
+import { adminApi } from '../api.js'
+
+const ComponentBlock = Node.create({
+  name: 'component',
+  group: 'block',
+  atom: true,
+  addAttributes() {
+    return { name: { default: '' } }
+  },
+  parseHTML() {
+    return [{ tag: 'div[data-component]' }]
+  },
+  renderHTML({ node }) {
+    return [
+      'div',
+      { 'data-component': node.attrs.name, class: 'component-placeholder' },
+      `Componente: ${node.attrs.name}`,
+    ]
+  },
+})
+
+interface AvailableComponent {
+  readonly name: string
+}
 
 export interface BlockEditorProps {
   readonly value: JSONContent | string | null
@@ -144,12 +169,30 @@ const tools: readonly Tool[][] = [
 
 export function BlockEditor({ value, onChange, editable = true }: BlockEditorProps) {
   const [, refreshToolbar] = useState(0)
+  const [components, setComponents] = useState<readonly AvailableComponent[]>([])
+  const [selectedComponent, setSelectedComponent] = useState('')
   const editor = useEditor({
-    extensions: [StarterKit],
+    extensions: [StarterKit, ComponentBlock],
     content: value,
     editable,
     onUpdate: ({ editor: currentEditor }) => onChange(currentEditor.getJSON()),
   })
+
+  useEffect(() => {
+    if (!editable) return
+    let active = true
+    adminApi
+      .get<readonly AvailableComponent[]>('/api/admin/v1/components')
+      .then((items) => {
+        if (!active) return
+        setComponents(items)
+        setSelectedComponent(items[0]?.name ?? '')
+      })
+      .catch(() => undefined)
+    return () => {
+      active = false
+    }
+  }, [editable])
 
   useEffect(() => {
     if (!editor) return
@@ -200,6 +243,34 @@ export function BlockEditor({ value, onChange, editable = true }: BlockEditorPro
               ))}
             </div>
           ))}
+          {components.length > 0 ? (
+            <div className="rich-text-tool-group">
+              <select
+                aria-label="Componente da inserire"
+                value={selectedComponent}
+                onChange={(event) => setSelectedComponent(event.target.value)}
+              >
+                {components.map((item) => (
+                  <option value={item.name} key={item.name}>
+                    {item.name}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                title="Inserisci componente"
+                onClick={() =>
+                  editor
+                    .chain()
+                    .focus()
+                    .insertContent({ type: 'component', attrs: { name: selectedComponent } })
+                    .run()
+                }
+              >
+                Inserisci componente
+              </button>
+            </div>
+          ) : null}
         </div>
       ) : null}
       <EditorContent editor={editor} />

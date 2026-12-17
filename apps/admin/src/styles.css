@@ -774,6 +774,15 @@ button.rich-text-tool:focus-visible {
   padding: 0.75rem;
 }
 
+.ProseMirror .component-placeholder {
+  background: #edf2ff;
+  border: 1px solid #b9c9f4;
+  border-radius: 6px;
+  color: #263f79;
+  margin: 0.5rem 0;
+  padding: 0.65rem 0.8rem;
+}
+
 .sr-only {
   clip: rect(0, 0, 0, 0);
   clip-path: inset(50%);

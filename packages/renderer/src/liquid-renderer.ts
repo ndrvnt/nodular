@@ -10,7 +10,7 @@ export interface TemplateRenderer {
 export class LiquidRenderer implements TemplateRenderer {
   private readonly engine: Liquid
 
-  public constructor(private readonly registry: TemplateRegistry) {
+  public constructor(public readonly registry: TemplateRegistry) {
     this.engine = new Liquid({
       strictVariables: true,
       ownPropertyOnly: true,

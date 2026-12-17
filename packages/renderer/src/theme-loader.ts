@@ -12,8 +12,20 @@ export async function loadTheme(manifestUrl: URL): Promise<TemplateRegistry> {
   const registry = new TemplateRegistry().registerTheme(manifest)
 
   for (const template of manifest.templates) {
+    if (template.type === 'component' && !/^component:[a-z][a-z0-9-]*$/.test(template.name)) {
+      throw new Error(`Invalid component name: ${template.name}`)
+    }
     const file = safeResolve(root, template.file)
-    registry.register({ manifest: template, source: await readFile(file, 'utf8') })
+    if (template.script && template.type !== 'component') {
+      throw new Error(`Only components may declare scripts: ${template.name}`)
+    }
+    registry.register({
+      manifest: template,
+      source: await readFile(file, 'utf8'),
+      ...(template.script
+        ? { scriptSource: await readFile(safeResolve(root, template.script), 'utf8') }
+        : {}),
+    })
   }
 
   return registry

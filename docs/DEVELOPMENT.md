@@ -166,3 +166,13 @@ Nell’editor di una pagina in bozza, salvare le modifiche e scegliere “Crea l
 `POST /api/admin/v1/content/page/:id/preview` riceve `{ "locale": "it-IT" }` e restituisce `url` ed `expiresAt`. Il link dura 15 minuti e richiede una sessione dello stesso utente che lo ha generato. La firma vincola pagina e lingua. La risposta HTML usa `no-store`, `noindex, nofollow` e `no-referrer`.
 
 `PREVIEW_SECRET` permette di mantenere la firma tra riavvii e repliche del server. In sua assenza viene generata una chiave casuale a ogni avvio. Il link mostra la revisione salvata corrente della pagina. Le route pubbliche continuano a richiedere la pubblicazione.
+
+## Componenti del tema
+
+I componenti sono registrati in `themes/starter/nodular.theme.json` con `name: "component:<nome>"`, `type: "component"`, `file` Liquid, eventuali `defaultProps` e un eventuale `script` JavaScript. I file sono caricati dal tema all'avvio. Il nome deve usare lettere minuscole, numeri e trattini, iniziando con una lettera.
+
+Nel template Liquid si usa `[[component:counter]]`. Nell'editor del contenuto si sceglie un componente dalla barra degli strumenti: il documento conserva il riferimento, che viene risolto a ogni visualizzazione pubblica o anteprima. Le modifiche al componente si riflettono quindi su tutte le pagine che lo richiamano. Lo script viene servito da `/api/public/v1/components/<nome>.js` e incluso una sola volta nella pagina anche se il componente compare più volte. Gli script dei componenti sono codice trusted del tema.
+
+Il componente `counter` mostra la struttura minima HTML + JavaScript. Un form può usare lo stesso meccanismo per l'interfaccia; l'API o il webhook che riceve i dati deve essere definito separatamente.
+
+Nel pannello admin, la sezione **Componenti** permette di modificare i componenti del tema e di crearne altri con nome, HTML/Liquid e JavaScript opzionale. Le modifiche vengono salvate in `.nodular/components/<nome>.json`, applicate subito al renderer e ricaricate al riavvio del server. I file originali del tema restano la base; per distribuire componenti creati nel pannello occorre includere anche la directory `.nodular/components`. Il salvataggio usa una versione per rilevare modifiche concorrenti.

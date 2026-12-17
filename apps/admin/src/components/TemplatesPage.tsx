@@ -12,8 +12,13 @@ interface PageTemplate {
   readonly version: string
 }
 
+interface AvailableComponent {
+  readonly name: string
+}
+
 export function TemplatesPage() {
   const [templates, setTemplates] = useState<readonly PageTemplate[]>([])
+  const [components, setComponents] = useState<readonly AvailableComponent[]>([])
   const [selected, setSelected] = useState('')
   const [source, setSource] = useState('')
   const [loading, setLoading] = useState(true)
@@ -43,6 +48,13 @@ export function TemplatesPage() {
     return () => {
       active = false
     }
+  }, [])
+
+  useEffect(() => {
+    adminApi
+      .get<readonly AvailableComponent[]>('/api/admin/v1/components')
+      .then(setComponents)
+      .catch(() => undefined)
   }, [])
 
   const current = templates.find((item) => item.name === selected)
@@ -139,6 +151,15 @@ export function TemplatesPage() {
             Dati disponibili: <code>page.title</code>, <code>page.body_html</code> (HTML filtrato),{' '}
             <code>components</code> e <code>seo</code>. Usa <code>| raw</code> solo per HTML già
             generato dal server.
+          </p>
+          <p className="muted">
+            Componenti disponibili:{' '}
+            {components.map((item, index) => (
+              <span key={item.name}>
+                {index > 0 ? ', ' : ''}
+                <code>{`[[component:${item.name}]]`}</code>
+              </span>
+            ))}
           </p>
         </article>
       ) : null}

@@ -7,6 +7,7 @@ describe('admin router', () => {
     expect(readAdminRoute('/')).toEqual({ kind: 'dashboard' })
     expect(readAdminRoute('/content')).toEqual({ kind: 'content' })
     expect(readAdminRoute('/templates')).toEqual({ kind: 'templates' })
+    expect(readAdminRoute('/components')).toEqual({ kind: 'components' })
   })
 
   it('resolves new and existing content editors', () => {

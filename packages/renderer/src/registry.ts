@@ -36,6 +36,10 @@ export class TemplateRegistry {
     return [...this.templates.values()]
   }
 
+  components(): readonly TemplateSource[] {
+    return this.list().filter((template) => template.manifest.type === 'component')
+  }
+
   theme(): ThemeManifest | undefined {
     return this.activeTheme
   }

@@ -4,6 +4,8 @@ export interface TemplateManifest {
   readonly name: string
   readonly type: TemplateType
   readonly file: string
+  readonly script?: string
+  readonly defaultProps?: Readonly<Record<string, unknown>>
   readonly regions?: readonly string[]
   readonly supports?: readonly string[]
 }
@@ -11,6 +13,7 @@ export interface TemplateManifest {
 export interface TemplateSource {
   readonly manifest: TemplateManifest
   readonly source: string
+  readonly scriptSource?: string
 }
 
 export interface ThemeManifest {

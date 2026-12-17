@@ -33,7 +33,14 @@
       "name": "component:hero",
       "type": "component",
       "file": "components/hero.liquid",
+      "defaultProps": { "title": "", "subtitle": "" },
       "supports": ["hero"]
+    },
+    {
+      "name": "component:counter",
+      "type": "component",
+      "file": "components/counter.liquid",
+      "script": "assets/counter.js"
     }
   ],
   "tokens": {
@@ -42,5 +49,5 @@
     "--color-text": "#111827",
     "--font-body": "system-ui, sans-serif"
   },
-  "assets": ["assets/theme.css"]
+  "assets": ["assets/theme.css", "assets/counter.js"]
 }
