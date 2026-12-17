@@ -3,6 +3,15 @@
   "version": "0.1.0",
   "type": "module",
   "private": false,
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ndrvnt/nodular.git",
+    "directory": "packages/cache-redis"
+  },
   "license": "Apache-2.0",
   "dependencies": {
     "@nodular/cache": "workspace:*",

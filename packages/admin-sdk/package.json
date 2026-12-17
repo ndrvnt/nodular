@@ -3,6 +3,15 @@
   "version": "0.1.0",
   "type": "module",
   "private": false,
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ndrvnt/nodular.git",
+    "directory": "packages/admin-sdk"
+  },
   "license": "Apache-2.0",
   "exports": {
     ".": {
