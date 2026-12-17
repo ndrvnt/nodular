@@ -40,6 +40,22 @@ test('accede con invito, crea e pubblica una pagina HTML e JSON con fallback loc
   // Un contesto indipendente verifica l'accesso pubblico senza cookie admin.
   const publicRequest = await playwright.request.newContext({ baseURL })
   try {
+    const previewResponse = await request.post(
+      `/api/admin/v1/content/page/${created.entry.id}/preview`,
+      { data: { locale: 'it-IT' } },
+    )
+    expect(previewResponse.status()).toBe(200)
+    const preview = await previewResponse.json()
+    const draftHtml = await request.get(preview.url)
+    expect(draftHtml.status()).toBe(200)
+    expect(draftHtml.headers()['cache-control']).toBe('no-store')
+    expect(draftHtml.headers()['x-robots-tag']).toContain('noindex')
+    expect(await draftHtml.text()).toContain(`<p>${body}</p>`)
+    expect((await publicRequest.get(preview.url)).status()).toBe(401)
+    expect((await request.get(`${preview.url}tampered`)).status()).toBe(403)
+    const wrongLocale = preview.url.replace('locale=it-IT', 'locale=en-US')
+    expect((await request.get(wrongLocale)).status()).toBe(403)
+
     const jsonUrl = `/api/public/v1/content/page/it-IT/${slug}`
     expect((await publicRequest.get(jsonUrl)).status()).toBe(404)
     expect((await publicRequest.get(`/${slug}`)).status()).toBe(404)

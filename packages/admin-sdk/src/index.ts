@@ -1,3 +1,8 @@
+export interface PreviewLink {
+  readonly url: string
+  readonly expiresAt: string
+}
+
 export type AdminExtensionSlot =
   'admin:sidebar' | 'admin:dashboard' | 'admin:content-editor' | 'admin:settings'
 

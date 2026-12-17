@@ -73,6 +73,16 @@ it('crea e pubblica con PostgreSQL una pagina HTML e JSON dopo il login tramite 
     expect(created.statusCode).toBe(201)
     const snapshot = created.json()
     expect(snapshot).toMatchObject({ localization: { status: 'draft' }, revision: { document } })
+    const preview = await app.inject({
+      method: 'POST',
+      url: `/api/admin/v1/content/page/${snapshot.entry.id}/preview`,
+      cookies,
+      payload: { locale: 'it-IT' },
+    })
+    expect(preview.statusCode).toBe(200)
+    const draftHtml = await app.inject({ url: preview.json().url, cookies })
+    expect(draftHtml.statusCode).toBe(200)
+    expect(draftHtml.body).toContain('<p>Contenuto persistente.</p>')
     const jsonUrl = '/api/public/v1/content/page/it-IT/pagina-postgres'
     expect((await app.inject(jsonUrl)).statusCode).toBe(404)
     expect((await app.inject('/pagina-postgres')).statusCode).toBe(404)

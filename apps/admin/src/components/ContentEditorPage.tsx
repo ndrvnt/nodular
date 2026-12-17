@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import type { JSONContent } from '@tiptap/core'
-import { AdminApiError } from '@nodular/admin-sdk'
+import { AdminApiError, type PreviewLink } from '@nodular/admin-sdk'
 
 import {
   adminApi,
@@ -97,6 +97,8 @@ export function ContentEditorPage({ id, onBack, onSaved }: ContentEditorPageProp
   const [revisions, setRevisions] = useState<readonly ContentRevision[]>([])
   const [isLoading, setIsLoading] = useState(!isNew)
   const [isLoadingRevisions, setIsLoadingRevisions] = useState(false)
+  const [preview, setPreview] = useState<PreviewLink>()
+  const [isCreatingPreview, setIsCreatingPreview] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
   const [isTransitioning, setIsTransitioning] = useState(false)
   const [isRestoring, setIsRestoring] = useState(false)
@@ -116,6 +118,7 @@ export function ContentEditorPage({ id, onBack, onSaved }: ContentEditorPageProp
   const isCreatingLocalization = Boolean(id && missingLocale && current && missingLocale === locale)
 
   function hydrateSnapshot(content: ContentSnapshot): void {
+    setPreview(undefined)
     setCurrent(content)
     setContentDocument(structuredClone(content.revision.document))
     setSlug(content.localization.slug)
@@ -335,6 +338,23 @@ export function ContentEditorPage({ id, onBack, onSaved }: ContentEditorPageProp
     setMissingLocale(nextLocale)
     setIsDirty(false)
     setAutosaveStatus('idle')
+  }
+
+  async function createPreview(): Promise<void> {
+    if (!id) return
+    setIsCreatingPreview(true)
+    setError(undefined)
+    try {
+      setPreview(
+        await adminApi.post<PreviewLink>(`${contentPath(id)}/preview`, {
+          locale,
+        }),
+      )
+    } catch (error) {
+      setError(error instanceof Error ? error.message : 'Anteprima non disponibile')
+    } finally {
+      setIsCreatingPreview(false)
+    }
   }
 
   async function save(event: FormEvent<HTMLFormElement>): Promise<void> {
@@ -666,6 +686,27 @@ export function ContentEditorPage({ id, onBack, onSaved }: ContentEditorPageProp
           </section>
         ) : null}
 
+        {current?.localization.status === 'draft' && !isCreatingLocalization ? (
+          <div>
+            <button
+              type="button"
+              className="secondary"
+              disabled={isDirty || isSaving || isCreatingPreview}
+              onClick={() => void createPreview()}
+            >
+              {isCreatingPreview ? 'Creazione anteprima…' : 'Crea link anteprima'}
+            </button>
+            {isDirty ? <p>Salva la bozza per visualizzarla in anteprima.</p> : null}
+            {preview && !isDirty ? (
+              <p>
+                <a href={preview.url} target="_blank" rel="noopener noreferrer">
+                  Apri anteprima
+                </a>{' '}
+                · Scade {formatDate(preview.expiresAt, siteTimezone)}
+              </p>
+            ) : null}
+          </div>
+        ) : null}
         <div className="form-actions">
           <span
             className={`autosave-indicator autosave-${autosaveStatus}`}

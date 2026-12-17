@@ -75,7 +75,7 @@ Le voci già presenti nel codice sono marcate `[x]`; le altre restano attività 
 - [x] mostrare cronologia revisioni;
 - [x] confrontare due revisioni in JSON strutturato;
 - [x] ripristinare una revisione come nuova bozza;
-- [ ] aggiungere anteprima autenticata con preview token;
+- [x] aggiungere anteprima autenticata con preview token;
 - [x] implementare transizioni draft, review, published e archived;
 - [x] implementare la transizione `scheduled` con istante ISO futuro;
 - [x] richiedere conferma per pubblicazione e archiviazione;

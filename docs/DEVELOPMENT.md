@@ -158,3 +158,11 @@ Un plugin deve:
 5. non dipendere dagli internals del core;
 6. documentare eventi, route e dati esposti;
 7. gestire timeout, retry e idempotenza.
+
+## Anteprima delle bozze
+
+Nell’editor di una pagina in bozza, salvare le modifiche e scegliere “Crea link anteprima”. Il link apre la revisione salvata con il renderer Liquid del sito. L’autosave resta separato dalla revisione visualizzata.
+
+`POST /api/admin/v1/content/page/:id/preview` riceve `{ "locale": "it-IT" }` e restituisce `url` ed `expiresAt`. Il link dura 15 minuti e richiede una sessione dello stesso utente che lo ha generato. La firma vincola pagina e lingua. La risposta HTML usa `no-store`, `noindex, nofollow` e `no-referrer`.
+
+`PREVIEW_SECRET` permette di mantenere la firma tra riavvii e repliche del server. In sua assenza viene generata una chiave casuale a ogni avvio. Il link mostra la revisione salvata corrente della pagina. Le route pubbliche continuano a richiedere la pubblicazione.
