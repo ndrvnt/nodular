@@ -1,7 +1,7 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
-import { SecretBox } from '@nodular/core'
+import type { SecretBox } from '@nodular/core'
 
 export interface BackupPayload {
   readonly formatVersion: 1

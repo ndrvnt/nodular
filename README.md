@@ -22,4 +22,3 @@ Il progetto è nella fase di implementazione incrementale. La documentazione in 
 Fase corrente: primo incremento P0 del pannello admin. Sono disponibili autenticazione a invito, shell React/Vite, routing, lista pagine e modifica delle bozze tramite API Fastify.
 
 Il prossimo incremento implementerà autosave, revisioni, workflow editoriale e localizzazione nell’editor.
-

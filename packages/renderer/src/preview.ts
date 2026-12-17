@@ -25,7 +25,9 @@ export class PreviewTokenService {
     }
 
     try {
-      const payload = JSON.parse(Buffer.from(encoded, 'base64url').toString('utf8')) as PreviewPayload
+      const payload = JSON.parse(
+        Buffer.from(encoded, 'base64url').toString('utf8'),
+      ) as PreviewPayload
       return payload.expiresAt > Date.now() ? payload : undefined
     } catch {
       return undefined

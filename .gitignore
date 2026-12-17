@@ -11,3 +11,4 @@ test-results/
 .data/
 .nodular/
 .DS_Store
+._*

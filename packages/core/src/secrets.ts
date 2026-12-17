@@ -20,11 +20,7 @@ export class SecretBox {
   decrypt<T>(payload: string): T {
     const [ivEncoded, tagEncoded, valueEncoded] = payload.split('.')
     if (!ivEncoded || !tagEncoded || !valueEncoded) throw new Error('Invalid encrypted payload')
-    const decipher = createDecipheriv(
-      'aes-256-gcm',
-      this.key,
-      Buffer.from(ivEncoded, 'base64url'),
-    )
+    const decipher = createDecipheriv('aes-256-gcm', this.key, Buffer.from(ivEncoded, 'base64url'))
     decipher.setAuthTag(Buffer.from(tagEncoded, 'base64url'))
     const value = Buffer.concat([
       decipher.update(Buffer.from(valueEncoded, 'base64url')),

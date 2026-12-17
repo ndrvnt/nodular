@@ -5,7 +5,10 @@ import { join } from 'node:path'
 import type { MediaStorage } from './index.js'
 
 export class LocalMediaStorage implements MediaStorage {
-  public constructor(private readonly rootDirectory: string, private readonly publicBaseUrl = '/media') {}
+  public constructor(
+    private readonly rootDirectory: string,
+    private readonly publicBaseUrl = '/media',
+  ) {}
 
   async put(key: string, content: Uint8Array): Promise<void> {
     const path = join(this.rootDirectory, key)

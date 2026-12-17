@@ -15,7 +15,10 @@ function withoutAdminPrefix(pathname: string): string {
 
 export function readAdminRoute(pathname = window.location.pathname): AdminRoute {
   const path = withoutAdminPrefix(pathname)
-  const segments = path.split('/').filter(Boolean).map((segment) => decodeURIComponent(segment))
+  const segments = path
+    .split('/')
+    .filter(Boolean)
+    .map((segment) => decodeURIComponent(segment))
 
   if (path === '/content') return { kind: 'content' }
   if (segments[0] === 'content') {

@@ -30,19 +30,15 @@ export function registerTemplateRoutes(
         )
       } catch (error) {
         if (error instanceof TemplateVersionConflictError) {
-          return reply
-            .code(409)
-            .send({
-              code: 'VERSION_CONFLICT',
-              message: 'Template changed; reload it before saving',
-            })
-        }
-        return reply
-          .code(400)
-          .send({
-            code: 'INVALID_TEMPLATE',
-            message: error instanceof Error ? error.message : 'Invalid template',
+          return reply.code(409).send({
+            code: 'VERSION_CONFLICT',
+            message: 'Template changed; reload it before saving',
           })
+        }
+        return reply.code(400).send({
+          code: 'INVALID_TEMPLATE',
+          message: error instanceof Error ? error.message : 'Invalid template',
+        })
       }
     },
   )

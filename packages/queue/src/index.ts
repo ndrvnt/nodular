@@ -54,6 +54,9 @@ export class RedisLeaderElector implements LeaderElector {
   }
 }
 
-export async function processJob<T>(job: Job<T>, handler: (data: T) => Promise<void>): Promise<void> {
+export async function processJob<T>(
+  job: Job<T>,
+  handler: (data: T) => Promise<void>,
+): Promise<void> {
   await handler(job.data)
 }

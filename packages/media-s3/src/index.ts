@@ -1,4 +1,5 @@
-import { GetObjectCommand, PutObjectCommand, DeleteObjectCommand, S3Client } from '@aws-sdk/client-s3'
+import type { S3Client } from '@aws-sdk/client-s3'
+import { GetObjectCommand, PutObjectCommand, DeleteObjectCommand } from '@aws-sdk/client-s3'
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
 
 import type { MediaStorage } from '@nodular/media'
@@ -16,7 +17,12 @@ export class S3MediaStorage implements MediaStorage {
 
   async put(key: string, content: Uint8Array, mimeType: string): Promise<void> {
     await this.client.send(
-      new PutObjectCommand({ Bucket: this.options.bucket, Key: key, Body: content, ContentType: mimeType }),
+      new PutObjectCommand({
+        Bucket: this.options.bucket,
+        Key: key,
+        Body: content,
+        ContentType: mimeType,
+      }),
     )
   }
 

@@ -21,9 +21,7 @@ export class PageRenderer {
   ): Promise<string> {
     const rendered: string[] = []
     for (const node of nodes) {
-      const children = node.children
-        ? await this.renderComponents(node.children, context)
-        : ''
+      const children = node.children ? await this.renderComponents(node.children, context) : ''
       rendered.push(
         await this.renderer.render(`component:${node.component}`, {
           ...context,

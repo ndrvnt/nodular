@@ -5,9 +5,7 @@ import { AuthorizationEngine } from './index.js'
 describe('authorization', () => {
   it('combina ruoli diretti e gruppi', () => {
     const engine = new AuthorizationEngine(
-      new Map([
-        ['editor', { id: 'editor', name: 'Editor', permissions: ['content:*'] }],
-      ]),
+      new Map([['editor', { id: 'editor', name: 'Editor', permissions: ['content:*'] }]]),
       new Map([['news', { id: 'news', name: 'News', roleIds: ['editor'] }]]),
     )
 

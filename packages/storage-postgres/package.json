@@ -27,7 +27,10 @@
       "import": "./dist/schema.js"
     }
   },
-  "files": ["dist", "drizzle"],
+  "files": [
+    "dist",
+    "drizzle"
+  ],
   "scripts": {
     "build": "tsup src/index.ts src/schema.ts --format esm --dts --clean",
     "dev": "tsup src/index.ts src/schema.ts --format esm --dts --watch",

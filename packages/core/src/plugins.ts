@@ -1,13 +1,17 @@
-import type {
-  NodularPlugin,
-  PluginManifest,
-  PluginRegistrationApi,
-} from '@nodular/plugin-api'
+import type { NodularPlugin, PluginManifest, PluginRegistrationApi } from '@nodular/plugin-api'
 
 export interface PluginRegistration {
   readonly functions: readonly { readonly name: string; readonly handler: unknown }[]
-  readonly routes: readonly { readonly method: string; readonly path: string; readonly handler: unknown }[]
-  readonly adminExtensions: readonly { readonly id: string; readonly slot: string; readonly module: string }[]
+  readonly routes: readonly {
+    readonly method: string
+    readonly path: string
+    readonly handler: unknown
+  }[]
+  readonly adminExtensions: readonly {
+    readonly id: string
+    readonly slot: string
+    readonly module: string
+  }[]
   readonly migrations: readonly { readonly id: string; readonly up: unknown }[]
 }
 

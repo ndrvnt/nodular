@@ -4,8 +4,23 @@
   "type": "module",
   "private": false,
   "license": "Apache-2.0",
-  "dependencies": { "@nodular/plugin-api": "workspace:*", "sharp": "^0.33.5" },
-  "exports": { ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" } },
-  "files": ["dist"],
-  "scripts": { "build": "tsup src/index.ts --format esm --dts --clean", "lint": "eslint .", "typecheck": "tsc --noEmit", "test": "vitest run --passWithNoTests" }
+  "dependencies": {
+    "@nodular/plugin-api": "workspace:*",
+    "sharp": "^0.33.5"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsup src/index.ts --format esm --dts --clean",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --passWithNoTests"
+  }
 }

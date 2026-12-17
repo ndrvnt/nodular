@@ -3,24 +3,20 @@ import { eq } from 'drizzle-orm'
 import type { AccessRepository, Group, Principal, Role } from '@nodular/access'
 import { createEntityId } from '@nodular/core'
 
-import {
-  groups,
-  permissions,
-  rolePermissions,
-  roles,
-  userGroups,
-  userRoles,
-} from './schema.js'
+import { groups, permissions, rolePermissions, roles, userGroups, userRoles } from './schema.js'
 import type { NodularDatabase } from './database.js'
 
 export class PostgresAccessRepository implements AccessRepository {
   public constructor(private readonly db: NodularDatabase) {}
 
   async saveRole(role: Role): Promise<void> {
-    await this.db.insert(roles).values({ id: role.id, name: role.name }).onConflictDoUpdate({
-      target: roles.id,
-      set: { name: role.name },
-    })
+    await this.db
+      .insert(roles)
+      .values({ id: role.id, name: role.name })
+      .onConflictDoUpdate({
+        target: roles.id,
+        set: { name: role.name },
+      })
 
     for (const permission of role.permissions) {
       const permissionId = createEntityId()
@@ -43,10 +39,13 @@ export class PostgresAccessRepository implements AccessRepository {
   }
 
   async saveGroup(group: Group): Promise<void> {
-    await this.db.insert(groups).values({ id: group.id, name: group.name }).onConflictDoUpdate({
-      target: groups.id,
-      set: { name: group.name },
-    })
+    await this.db
+      .insert(groups)
+      .values({ id: group.id, name: group.name })
+      .onConflictDoUpdate({
+        target: groups.id,
+        set: { name: group.name },
+      })
   }
 
   async assignRoleToUser(userId: string, roleId: string): Promise<void> {

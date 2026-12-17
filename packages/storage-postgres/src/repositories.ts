@@ -1,11 +1,6 @@
 import { asc, eq, isNull } from 'drizzle-orm'
 
-import type {
-  AuditEntry,
-  AuditRepository,
-  OutboxEvent,
-  OutboxRepository,
-} from '@nodular/storage'
+import type { AuditEntry, AuditRepository, OutboxEvent, OutboxRepository } from '@nodular/storage'
 
 import { auditLogs, outboxEvents } from './schema.js'
 import type { NodularDatabase } from './database.js'
@@ -42,10 +37,7 @@ export class PostgresOutboxRepository implements OutboxRepository {
   }
 
   async markPublished(id: string, publishedAt: Date): Promise<void> {
-    await this.db
-      .update(outboxEvents)
-      .set({ publishedAt })
-      .where(eq(outboxEvents.id, id))
+    await this.db.update(outboxEvents).set({ publishedAt }).where(eq(outboxEvents.id, id))
   }
 }
 

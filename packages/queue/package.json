@@ -4,8 +4,24 @@
   "type": "module",
   "private": false,
   "license": "Apache-2.0",
-  "dependencies": { "bullmq": "^5.34.3", "ioredis": "^5.4.1" },
-  "exports": { ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" } },
-  "files": ["dist"],
-  "scripts": { "build": "tsup src/index.ts --format esm --dts --clean", "dev": "tsup src/index.ts --format esm --dts --watch", "lint": "eslint .", "typecheck": "tsc --noEmit", "test": "vitest run --passWithNoTests" }
+  "dependencies": {
+    "bullmq": "^5.34.3",
+    "ioredis": "^5.4.1"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsup src/index.ts --format esm --dts --clean",
+    "dev": "tsup src/index.ts --format esm --dts --watch",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --passWithNoTests"
+  }
 }

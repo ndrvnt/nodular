@@ -22,7 +22,10 @@ export class DeploymentPlanner {
   dryRun(
     incoming: DeployPackage,
     local: ReadonlyMap<string, DeployResource>,
-  ): { readonly conflicts: readonly DeployConflict[]; readonly applicable: readonly DeployResource[] } {
+  ): {
+    readonly conflicts: readonly DeployConflict[]
+    readonly applicable: readonly DeployResource[]
+  } {
     const conflicts: DeployConflict[] = []
     const applicable: DeployResource[] = []
     for (const resource of incoming.resources) {

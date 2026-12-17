@@ -18,7 +18,10 @@ export class PostgresPluginInstallationStore implements PluginInstallationStore 
   }
 
   async list(): Promise<readonly PluginInstallation[]> {
-    const rows = await this.db.select().from(pluginInstallations).orderBy(asc(pluginInstallations.name))
+    const rows = await this.db
+      .select()
+      .from(pluginInstallations)
+      .orderBy(asc(pluginInstallations.name))
     return rows.map((row) => this.toInstallation(row))
   }
 

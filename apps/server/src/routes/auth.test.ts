@@ -25,7 +25,9 @@ describe('admin authentication routes', () => {
 
     const setCookie = login.headers['set-cookie']
     expect(setCookie).toBeDefined()
-    const cookieHeader = Array.isArray(setCookie) ? setCookie[0]?.split(';')[0] : setCookie?.split(';')[0]
+    const cookieHeader = Array.isArray(setCookie)
+      ? setCookie[0]?.split(';')[0]
+      : setCookie?.split(';')[0]
     expect(cookieHeader).toMatch(/^nodular_session=/)
 
     const session = await app.inject({
@@ -46,4 +48,3 @@ describe('admin authentication routes', () => {
     await app.close()
   })
 })
-

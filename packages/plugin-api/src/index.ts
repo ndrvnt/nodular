@@ -14,15 +14,20 @@ export type Permission =
   | 'admin:settings'
 
 export type AdminExtensionSlot =
-  | 'admin:sidebar'
-  | 'admin:dashboard'
-  | 'admin:content-editor'
-  | 'admin:settings'
+  'admin:sidebar' | 'admin:dashboard' | 'admin:content-editor' | 'admin:settings'
 
 export interface PluginRegistrationApi {
   addFunction(name: string, handler: (...args: readonly unknown[]) => unknown): void
-  addRoute(route: { readonly method: string; readonly path: string; readonly handler: unknown }): void
-  addAdminExtension(extension: { readonly id: string; readonly slot: AdminExtensionSlot; readonly module: string }): void
+  addRoute(route: {
+    readonly method: string
+    readonly path: string
+    readonly handler: unknown
+  }): void
+  addAdminExtension(extension: {
+    readonly id: string
+    readonly slot: AdminExtensionSlot
+    readonly module: string
+  }): void
   addMigration(migration: { readonly id: string; readonly up: unknown }): void
 }
 
