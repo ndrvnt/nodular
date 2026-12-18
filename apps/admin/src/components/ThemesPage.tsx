@@ -1,3 +1,4 @@
+import { ThemeAssetsEditor } from './ThemeAssetsEditor.js'
 import { useEffect, useRef, useState } from 'react'
 import type { ThemeList } from '@nodular/admin-sdk'
 
@@ -8,6 +9,7 @@ const path = '/api/admin/v1/themes'
 export function ThemesPage() {
   const [themes, setThemes] = useState<ThemeList>()
   const [file, setFile] = useState<File>()
+  const [assetDirty, setAssetDirty] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
@@ -51,7 +53,15 @@ export function ThemesPage() {
   }
 
   async function activate(id: string) {
-    if (!themes || !window.confirm('Attivare questo tema per tutte le pagine del sito?')) return
+    if (
+      !themes ||
+      !window.confirm(
+        assetDirty
+          ? 'Le modifiche CSS e JavaScript non salvate saranno scartate. Attivare questo tema per tutte le pagine del sito?'
+          : 'Attivare questo tema per tutte le pagine del sito?',
+      )
+    )
+      return
     setBusy(true)
     setError('')
     setMessage('')
@@ -121,6 +131,15 @@ export function ThemesPage() {
         </button>
       </article>
       {!themes && !error ? <p role="status">Caricamento temi…</p> : null}
+      {themes ? (
+        <ThemeAssetsEditor
+          key={themes.activeThemeId}
+          themeId={themes.activeThemeId}
+          disabled={busy}
+          onSavingChange={setBusy}
+          onDirtyChange={setAssetDirty}
+        />
+      ) : null}
       <div className="dashboard-grid">
         {themes?.themes.map((theme) => (
           <article className="panel" key={theme.id}>

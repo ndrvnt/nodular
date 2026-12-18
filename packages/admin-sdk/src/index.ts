@@ -150,3 +150,21 @@ export interface ThemeList {
     readonly error?: string
   }[]
 }
+
+export interface ThemeFileDescriptor {
+  readonly id: string
+  readonly path: string
+  readonly language: 'css' | 'javascript'
+  readonly component?: string
+}
+
+export interface ThemeFiles {
+  readonly themeId: string
+  readonly files: readonly ThemeFileDescriptor[]
+}
+
+export interface EditableThemeFile extends ThemeFileDescriptor {
+  readonly themeId: string
+  readonly source: string
+  readonly version: string
+}

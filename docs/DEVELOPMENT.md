@@ -205,3 +205,17 @@ Le route admin richiedono una sessione:
 - `POST /api/admin/v1/themes` riceve lo ZIP binario con `Content-Type: application/zip`;
 - `POST /api/admin/v1/themes/:id/activate` riceve `expectedVersion` e applica il cambio dopo la validazione;
 - `GET /api/admin/v1/themes/base.zip` scarica il pacchetto base con istruzioni.
+
+### Editor CSS e JavaScript
+
+Nella sezione **Temi**, il pannello **CSS e JavaScript del tema attivo** elenca i file CSS e JavaScript dichiarati nel manifest e gli script dei componenti. L’editor Monaco usa il linguaggio del file selezionato. Il cambio di file chiede conferma quando ci sono modifiche non salvate. **Salva file** applica il codice al sito, mentre **Ricarica file** permette di recuperare la versione corrente dopo un conflitto. Ricaricare la pagina pubblica per caricare le modifiche salvate.
+
+Gli asset globali vengono salvati atomicamente in `.nodular/theme-overrides/<tema>/files/<percorso-nel-tema>`. Gli script dei componenti usano lo stesso archivio dell’editor Componenti e ne preservano l’HTML/Liquid. Entrambi gli editor controllano le versioni per evitare sovrascritture concorrenti. Il file originale del tema resta la base. Gli override sono ricaricati dopo il riavvio e restano separati quando cambia il tema attivo.
+
+Le route richiedono una sessione e operano solo sui file dichiarati dal tema attivo:
+
+- `GET /api/admin/v1/themes/active/files` restituisce `themeId` e i descrittori dei file;
+- `GET /api/admin/v1/themes/active/file?themeId=...&fileId=...` restituisce sorgente e versione;
+- `PUT /api/admin/v1/themes/active/file` riceve `themeId`, `fileId`, `source` ed `expectedVersion` e restituisce il file aggiornato.
+
+Gli identificativi sono `asset:<percorso>` per gli asset globali e `component:<nome>` per gli script dei componenti. Un cambio di tema o un conflitto di versione restituisce `409 VERSION_CONFLICT`. Il sorgente può essere vuoto e ha un limite di 1.048.576 caratteri. Gli asset pubblici usano `Cache-Control: no-cache`.

@@ -98,6 +98,20 @@ export class ComponentWorkspace {
     })
   }
 
+  async saveScript(
+    name: string,
+    scriptSource: string,
+    expectedVersion: string,
+  ): Promise<EditableComponent> {
+    return this.withLock(name, async () => {
+      const current = this.get(name)
+      if (current.version !== expectedVersion) throw new ComponentConflictError(name)
+      await this.persist(name, current.source, scriptSource)
+      this.activate(name, current.source, scriptSource)
+      return this.get(name)
+    })
+  }
+
   private find(name: string): TemplateSource {
     this.validateName(name)
     const key = `component:${name}`

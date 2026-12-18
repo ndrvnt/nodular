@@ -26,6 +26,69 @@ export function registerThemeRoutes(
     reply.header('cache-control', 'no-store')
     return themes.snapshot()
   })
+  app.get('/api/admin/v1/themes/active/files', guard, async (_request, reply) => {
+    reply.header('cache-control', 'no-store')
+    return themes.listFiles()
+  })
+  app.get<{ Querystring: { themeId: string; fileId: string } }>(
+    '/api/admin/v1/themes/active/file',
+    {
+      ...guard,
+      schema: {
+        querystring: Type.Object({
+          themeId: Type.String({ minLength: 1, maxLength: 64 }),
+          fileId: Type.String({ minLength: 1, maxLength: 1024 }),
+        }),
+      },
+    },
+    async (request, reply) => {
+      reply.header('cache-control', 'no-store')
+      try {
+        return await themes.readFile(request.query.themeId, request.query.fileId)
+      } catch (error) {
+        if (error instanceof ThemeConflictError)
+          return reply.code(409).send({ code: 'VERSION_CONFLICT', message: error.message })
+        if (error instanceof ThemeValidationError)
+          return reply.code(404).send({ code: 'THEME_FILE_NOT_FOUND', message: error.message })
+        throw error
+      }
+    },
+  )
+  app.put<{ Body: { themeId: string; fileId: string; source: string; expectedVersion: string } }>(
+    '/api/admin/v1/themes/active/file',
+    {
+      ...guard,
+      bodyLimit: 4 * 1024 * 1024,
+      schema: {
+        body: Type.Object(
+          {
+            themeId: Type.String({ minLength: 1, maxLength: 64 }),
+            fileId: Type.String({ minLength: 1, maxLength: 1024 }),
+            source: Type.String({ maxLength: 1048576 }),
+            expectedVersion: Type.String({ minLength: 64, maxLength: 64 }),
+          },
+          { additionalProperties: false },
+        ),
+      },
+    },
+    async (request, reply) => {
+      reply.header('cache-control', 'no-store')
+      try {
+        return await themes.saveFile(
+          request.body.themeId,
+          request.body.fileId,
+          request.body.source,
+          request.body.expectedVersion,
+        )
+      } catch (error) {
+        if (error instanceof ThemeConflictError)
+          return reply.code(409).send({ code: 'VERSION_CONFLICT', message: error.message })
+        if (error instanceof ThemeValidationError)
+          return reply.code(404).send({ code: 'THEME_FILE_NOT_FOUND', message: error.message })
+        throw error
+      }
+    },
+  )
   app.get('/api/admin/v1/themes/base.zip', guard, async (_request, reply) =>
     reply
       .header('cache-control', 'no-store')

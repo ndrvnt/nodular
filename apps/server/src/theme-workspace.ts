@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import { mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises'
 import { dirname, extname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -8,7 +8,7 @@ import { Value } from '@sinclair/typebox/value'
 import { strToU8, unzipSync, zipSync } from 'fflate'
 import { LiquidRenderer, PageRenderer, loadTheme, type ThemeManifest } from '@nodular/renderer'
 
-import { ComponentWorkspace } from './component-workspace.js'
+import { ComponentConflictError, ComponentWorkspace } from './component-workspace.js'
 import { TemplateWorkspace } from './template-workspace.js'
 
 const manifestSchema = Type.Object({
@@ -52,6 +52,19 @@ export interface ThemeRuntime {
   readonly templates: TemplateWorkspace
   readonly components: ComponentWorkspace
   readonly head: string
+}
+
+export interface ThemeFileDescriptor {
+  readonly id: string
+  readonly path: string
+  readonly language: 'css' | 'javascript'
+  readonly component?: string
+}
+
+export interface EditableThemeFile extends ThemeFileDescriptor {
+  readonly themeId: string
+  readonly version: string
+  readonly source: string
 }
 
 function safePath(value: string): string {
@@ -258,6 +271,112 @@ export class ThemeWorkspace {
     return Buffer.from(zipSync(files, { level: 6 }))
   }
 
+  listFiles() {
+    const theme = this.active
+    const manifest = theme.registry.theme()!
+    const files: ThemeFileDescriptor[] = []
+    const scripts = new Set(manifest.templates.map((template) => template.script))
+    for (const path of new Set(manifest.assets ?? [])) {
+      if (scripts.has(path)) continue
+      if (!['.css', '.js'].includes(extname(path))) continue
+      files.push({
+        id: `asset:${path}`,
+        path,
+        language: path.endsWith('.css') ? 'css' : 'javascript',
+      })
+    }
+    for (const template of manifest.templates) {
+      if (template.type !== 'component' || !template.script) continue
+      files.push({
+        id: template.name,
+        path: template.script,
+        language: 'javascript',
+        component: template.name.slice('component:'.length),
+      })
+    }
+    return { themeId: theme.id, files }
+  }
+
+  async readFile(themeId: string, fileId: string): Promise<EditableThemeFile> {
+    const theme = this.active
+    if (theme.id !== themeId)
+      throw new ThemeConflictError('Il tema attivo è cambiato. Ricarica la pagina.')
+    const file = this.listFiles().files.find((file) => file.id === fileId)
+    if (!file)
+      throw new ThemeValidationError('File CSS o JavaScript non disponibile nel tema attivo')
+    const source = file.component
+      ? theme.components.get(file.component).scriptSource
+      : (await this.readAssetBytes(theme.id, theme.root, file.path)).toString('utf8')
+    return this.editableFile(theme.id, file, source)
+  }
+
+  async saveFile(
+    themeId: string,
+    fileId: string,
+    source: string,
+    expectedVersion: string,
+  ): Promise<EditableThemeFile> {
+    if (this.busy) throw new ThemeConflictError('Operazione sui temi già in corso')
+    this.busy = true
+    try {
+      const theme = this.active
+      const file = await this.readFile(themeId, fileId)
+      if (file.version !== expectedVersion)
+        throw new ThemeConflictError('Il file è stato modificato. Ricaricalo prima di salvare.')
+      if (file.component) {
+        const current = theme.components.get(file.component)
+        // Include il controllo della versione dopo eventuali modifiche dall’editor Componenti.
+        if (this.editableFile(theme.id, file, current.scriptSource).version !== expectedVersion)
+          throw new ThemeConflictError('Lo script è stato modificato da un altro editor.')
+        await theme.components.saveScript(file.component, source, current.version)
+      } else {
+        const destination = this.assetOverridePath(theme.id, file.path)
+        await mkdir(dirname(destination), { recursive: true })
+        const temporary = `${destination}.${randomUUID()}.tmp`
+        await writeFile(temporary, source, { flag: 'wx' })
+        await rename(temporary, destination)
+      }
+      return this.editableFile(theme.id, file, source)
+    } catch (error) {
+      if (error instanceof ComponentConflictError)
+        throw new ThemeConflictError('Lo script è stato modificato da un altro editor.')
+      throw error
+    } finally {
+      this.busy = false
+    }
+  }
+
+  private editableFile(
+    themeId: string,
+    file: ThemeFileDescriptor,
+    source: string,
+  ): EditableThemeFile {
+    return {
+      id: file.id,
+      path: file.path,
+      language: file.language,
+      ...(file.component ? { component: file.component } : {}),
+      themeId,
+      source,
+      version: createHash('sha256')
+        .update(JSON.stringify([themeId, file.id, source]))
+        .digest('hex'),
+    }
+  }
+
+  private assetOverridePath(themeId: string, path: string): string {
+    return join(this.data, 'theme-overrides', themeId, 'files', safePath(path))
+  }
+
+  private async readAssetBytes(themeId: string, root: string, path: string): Promise<Buffer> {
+    try {
+      return await readFile(this.assetOverridePath(themeId, path))
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
+      return readFile(join(root, safePath(path)))
+    }
+  }
+
   async componentScript(id: string, name: string): Promise<string> {
     const theme = this.active.id === id ? this.active : await this.build(id)
     const component = theme.components.get(name)
@@ -275,6 +394,18 @@ export class ThemeWorkspace {
     const allowed = new Set(manifest.assets ?? [])
     for (const template of manifest.templates) if (template.script) allowed.add(template.script)
     if (!allowed.has(path)) throw new ThemeValidationError('Risorsa non dichiarata nel manifest')
+    const component = manifest.templates.find(
+      (template) => template.type === 'component' && template.script === path,
+    )
+    let bytes: Buffer
+    if (component) {
+      const runtime = this.active.id === id ? this.active : await this.build(id)
+      bytes = Buffer.from(
+        runtime.components.get(component.name.slice('component:'.length)).scriptSource,
+      )
+    } else {
+      bytes = await this.readAssetBytes(id, root, path)
+    }
     const types: Record<string, string> = {
       '.css': 'text/css',
       '.js': 'text/javascript',
@@ -288,7 +419,7 @@ export class ThemeWorkspace {
       '.woff2': 'font/woff2',
     }
     return {
-      bytes: await readFile(join(root, path)),
+      bytes,
       type: types[extname(path).toLowerCase()] ?? 'application/octet-stream',
     }
   }
@@ -342,7 +473,7 @@ export class ThemeWorkspace {
     const scripts = new Set(manifest.templates.map((template) => template.script))
     const head: string[] = []
     for (const asset of manifest.assets ?? []) {
-      await readFile(join(root, asset))
+      await this.readAssetBytes(id, root, asset)
       const url = `/api/public/v1/themes/${encodeURIComponent(id)}/assets/${asset.split('/').map(encodeURIComponent).join('/')}`
       if (asset.endsWith('.css')) head.push(`<link rel="stylesheet" href="${url}">`)
       if (asset.endsWith('.js') && !scripts.has(asset))
