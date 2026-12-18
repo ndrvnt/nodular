@@ -7,7 +7,6 @@ export interface ImageVariantOptions {
   readonly format?: 'webp' | 'avif' | 'jpeg' | 'png'
 }
 
-
 export async function createImageVariant(
   input: Uint8Array,
   options: ImageVariantOptions,
