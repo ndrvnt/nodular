@@ -48,12 +48,18 @@
     {
       "name": "component:menu",
       "type": "component",
-      "file": "components/menu.liquid"
+      "file": "components/menu.liquid",
+      "script": "assets/menu.js"
     },
     {
       "name": "partial:menu-items",
       "type": "partial",
       "file": "partials/menu-items.liquid"
+    },
+    {
+      "name": "partial:menu-styles",
+      "type": "partial",
+      "file": "partials/menu-styles.liquid"
     }
   ],
   "tokens": {
@@ -62,5 +68,5 @@
     "--color-text": "#111827",
     "--font-body": "system-ui, sans-serif"
   },
-  "assets": ["assets/theme.css", "assets/counter.js"]
+  "assets": ["assets/theme.css", "assets/counter.js", "assets/menu.js"]
 }

@@ -117,6 +117,7 @@ it('persists multiple menus, switches the active menu and renders only published
       },
     })
     expect(html).toContain('aria-current="page"')
+    expect(html).toContain('/api/public/v1/components/menu.js')
     expect(html).toContain('&lt;Chi siamo&gt;')
     expect(html).not.toContain('Bozza privata')
     expect(
@@ -215,7 +216,7 @@ it('persists multiple menus, switches the active menu and renders only published
       navigation: { active: nested },
       page: { url: '/en-US/about-us' },
     })
-    expect(nestedHtml.match(/<ul>/g)).toHaveLength(3)
+    expect(nestedHtml.match(/<ul\b/g)).toHaveLength(3)
     expect(nestedHtml).toContain('href="/en-US/about-us" aria-current="page"')
     expect(nestedHtml).toContain('&lt;Nipote&gt;')
     expect(nestedHtml).not.toContain('Discendente nascosto')

@@ -1,9 +1,16 @@
-<ul>
+<ul class="nodular-menu-list">
   {% for item in items %}
-    <li>
-      <a href="{{ item.url }}"{% if item.url == current_url %} aria-current="page"{% endif %}>{{ item.label }}</a>
+    <li class="nodular-menu-item">
+      <div class="nodular-menu-entry">
+        <a href="{{ item.url }}"{% if item.url == current_url %} aria-current="page"{% endif %}>{{ item.label }}</a>
+        {% if item.children.size > 0 %}
+          <button type="button" class="nodular-submenu-toggle" data-submenu-toggle aria-expanded="false" aria-label="Apri sottomenu di {{ item.label }}" hidden><span aria-hidden="true">▾</span></button>
+        {% endif %}
+      </div>
       {% if item.children.size > 0 %}
-        {% render partial:menu-items, items: item.children, current_url: current_url %}
+        <div class="nodular-submenu-panel" data-submenu-panel>
+          {% render partial:menu-items, items: item.children, current_url: current_url %}
+        </div>
       {% endif %}
     </li>
   {% endfor %}

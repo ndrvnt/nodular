@@ -1,5 +1,12 @@
 {% if navigation.active.items.size > 0 %}
-<nav aria-label="{{ navigation.active.name }}">
-  {% render partial:menu-items, items: navigation.active.items, current_url: page.url %}
+{% render partial:menu-styles %}
+<nav class="nodular-menu" data-nodular-menu aria-label="{{ navigation.active.name }}">
+  <button type="button" class="nodular-menu-toggle" data-menu-toggle aria-expanded="false" hidden>
+    <span class="nodular-menu-icon" aria-hidden="true"><span></span><span></span><span></span></span>
+    <span>Menu</span>
+  </button>
+  <div class="nodular-menu-panel" data-menu-panel>
+    {% render partial:menu-items, items: navigation.active.items, current_url: page.url %}
+  </div>
 </nav>
 {% endif %}
