@@ -209,6 +209,7 @@ export function ComponentsPage() {
             <label>HTML / Liquid</label>
             <TemplateEditor
               key={creating ? 'new-html' : `${name}-html`}
+              liquidMenu
               value={source}
               onChange={setSource}
               height="360px"
