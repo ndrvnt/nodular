@@ -49,6 +49,11 @@
       "name": "component:menu",
       "type": "component",
       "file": "components/menu.liquid"
+    },
+    {
+      "name": "partial:menu-items",
+      "type": "partial",
+      "file": "partials/menu-items.liquid"
     }
   ],
   "tokens": {

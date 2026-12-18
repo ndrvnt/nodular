@@ -116,6 +116,7 @@ export interface NavigationMenuItem {
   readonly pageId: string
   readonly locale: string
   readonly label: string
+  readonly children?: readonly NavigationMenuItem[]
 }
 
 export interface NavigationMenu {

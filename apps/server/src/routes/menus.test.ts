@@ -152,11 +152,132 @@ it('persists multiple menus, switches the active menu and renders only published
     })
     content.updateSlug(page.entry.id, 'en-US', 'about-us', translated.localization.version)
     expect((await workspace.navigation(content, 'it-IT')).items[0]?.url).toBe('/en-US/about-us')
+    const nestedMenus = [
+      {
+        id: first,
+        name: 'Annidato',
+        items: [
+          {
+            pageId: page.entry.id,
+            locale: 'it-IT',
+            label: 'Padre',
+            children: [
+              {
+                pageId: page.entry.id,
+                locale: 'en-US',
+                label: 'Figlio',
+                children: [
+                  {
+                    pageId: page.entry.id,
+                    locale: 'it-IT',
+                    label: '<Nipote>',
+                  },
+                ],
+              },
+              {
+                pageId: draft.entry.id,
+                locale: 'it-IT',
+                label: 'Bozza nascosta',
+                children: [
+                  {
+                    pageId: page.entry.id,
+                    locale: 'it-IT',
+                    label: 'Discendente nascosto',
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    ]
+    const nestedSave = await app.inject({
+      method: 'PUT',
+      url: '/api/admin/v1/menus',
+      headers,
+      payload: {
+        expectedVersion: switchMenu.json().version,
+        activeMenuId: first,
+        menus: nestedMenus,
+      },
+    })
+    expect(nestedSave.statusCode).toBe(200)
+    expect((await new MenuWorkspace(file).read()).menus).toEqual(nestedMenus)
+    const nested = await workspace.navigation(content, 'it-IT')
+    expect(nested.items[0]?.children).toEqual([
+      {
+        label: 'Figlio',
+        url: '/en-US/about-us',
+        children: [{ label: '<Nipote>', url: '/chi-siamo' }],
+      },
+    ])
+    const nestedHtml = await new LiquidRenderer(theme).render('component:menu', {
+      navigation: { active: nested },
+      page: { url: '/en-US/about-us' },
+    })
+    expect(nestedHtml.match(/<ul>/g)).toHaveLength(3)
+    expect(nestedHtml).toContain('href="/en-US/about-us" aria-current="page"')
+    expect(nestedHtml).toContain('&lt;Nipote&gt;')
+    expect(nestedHtml).not.toContain('Discendente nascosto')
+    expect(nestedHtml).not.toContain('Bozza nascosta')
+    const invalidChild = await app.inject({
+      method: 'PUT',
+      url: '/api/admin/v1/menus',
+      headers,
+      payload: {
+        expectedVersion: nestedSave.json().version,
+        activeMenuId: first,
+        menus: [
+          {
+            id: first,
+            name: 'Non valido',
+            items: [
+              {
+                pageId: page.entry.id,
+                locale: 'it-IT',
+                label: '',
+                children: [{ pageId: randomUUID(), locale: 'it-IT', label: '' }],
+              },
+            ],
+          },
+        ],
+      },
+    })
+    expect(invalidChild.statusCode).toBe(400)
+    const tooManyItems = await app.inject({
+      method: 'PUT',
+      url: '/api/admin/v1/menus',
+      headers,
+      payload: {
+        expectedVersion: nestedSave.json().version,
+        activeMenuId: first,
+        menus: [
+          {
+            id: first,
+            name: 'Troppo grande',
+            items: [
+              {
+                pageId: page.entry.id,
+                locale: 'it-IT',
+                label: '',
+                children: Array.from({ length: 100 }, () => ({
+                  pageId: page.entry.id,
+                  locale: 'it-IT',
+                  label: '',
+                })),
+              },
+            ],
+          },
+        ],
+      },
+    })
+    expect(tooManyItems.statusCode).toBe(400)
+    expect((await workspace.read()).version).toBe(nestedSave.json().version)
     const clear = await app.inject({
       method: 'PUT',
       url: '/api/admin/v1/menus',
       headers,
-      payload: { expectedVersion: switchMenu.json().version, activeMenuId: null, menus: [] },
+      payload: { expectedVersion: nestedSave.json().version, activeMenuId: null, menus: [] },
     })
     expect(clear.statusCode).toBe(200)
     expect(await workspace.navigation(content, 'it-IT')).toEqual({ name: '', items: [] })

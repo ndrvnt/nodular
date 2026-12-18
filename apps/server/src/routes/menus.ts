@@ -3,16 +3,24 @@ import { Type } from '@sinclair/typebox'
 import type { AuthService } from '@nodular/auth'
 import { ContentNotFoundError, type ContentOperations } from '@nodular/content'
 
-import { MenuConflictError, type MenuWorkspace, type MenuConfiguration } from '../menu-workspace.js'
+import {
+  MenuConflictError,
+  type MenuWorkspace,
+  type MenuConfiguration,
+  type MenuItem,
+} from '../menu-workspace.js'
 import { requireSession } from './auth.js'
 
-const itemSchema = Type.Object(
-  {
-    pageId: Type.String({ format: 'uuid' }),
-    locale: Type.String({ minLength: 2, maxLength: 16 }),
-    label: Type.String({ maxLength: 200 }),
-  },
-  { additionalProperties: false },
+const itemSchema = Type.Recursive((Self) =>
+  Type.Object(
+    {
+      pageId: Type.String({ format: 'uuid' }),
+      locale: Type.String({ minLength: 2, maxLength: 16 }),
+      label: Type.String({ maxLength: 200 }),
+      children: Type.Optional(Type.Array(Self, { maxItems: 100 })),
+    },
+    { additionalProperties: false },
+  ),
 )
 const schema = Type.Object(
   {
@@ -50,7 +58,17 @@ export function registerMenuRoutes(
     async (request, reply) => {
       try {
         for (const menu of request.body.menus) {
-          for (const item of menu.items) {
+          const pending: MenuItem[] = [...menu.items]
+          let count = 0
+          while (pending.length) {
+            const item = pending.pop()!
+            count += 1
+            if (count > 100)
+              return reply.code(400).send({
+                code: 'INVALID_MENU',
+                message: 'Ogni menu può contenere al massimo 100 voci, inclusi i sottomenu',
+              })
+            pending.push(...(item.children ?? []))
             const page = await content.get(item.pageId, item.locale)
             if (page.entry.type !== 'page' || page.localization.locale !== item.locale)
               return reply

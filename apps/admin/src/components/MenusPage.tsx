@@ -1,3 +1,4 @@
+import { MenuItemsEditor } from './MenuItemsEditor.js'
 import { useEffect, useState } from 'react'
 import type { NavigationMenu, NavigationMenuSnapshot } from '@nodular/admin-sdk'
 
@@ -63,14 +64,6 @@ export function MenusPage() {
     setMessage('')
   }
 
-  function move(index: number, offset: number) {
-    if (!current) return
-    const items = [...current.items]
-    const [item] = items.splice(index, 1)
-    items.splice(index + offset, 0, item!)
-    update({ ...current, items })
-  }
-
   async function save() {
     if (!snapshot) return
     setSaving(true)
@@ -128,6 +121,11 @@ export function MenusPage() {
       {message ? (
         <p role="status" className="success">
           {message}
+        </p>
+      ) : null}
+      {snapshot.menus.length > 0 && snapshot.activeMenuId === null ? (
+        <p role="status">
+          Nessun menu attivo. Scegli un menu nel campo “Menu attivo” e salva per mostrarlo sul sito.
         </p>
       ) : null}
       <article className="panel">
@@ -219,73 +217,15 @@ export function MenusPage() {
                 Sul sito compaiono solo le pagine pubblicate. Lascia vuota l’etichetta per usare il
                 titolo della pagina.
               </p>
-              <ol className="menu-items">
-                {current.items.map((item, index) => {
-                  const page = pages.find(
-                    (page) =>
-                      page.entry.id === item.pageId && page.localization.locale === item.locale,
-                  )
-                  return (
-                    <li key={`${index}-${item.pageId}-${item.locale}`}>
-                      <div className="field">
-                        <label htmlFor={`menu-label-${index}`}>
-                          {String(page?.revision.document.title ?? 'Pagina non disponibile')} ·{' '}
-                          {item.locale}
-                        </label>
-                        <input
-                          id={`menu-label-${index}`}
-                          aria-label={`Etichetta voce ${index + 1}`}
-                          maxLength={200}
-                          value={item.label}
-                          placeholder="Titolo della pagina"
-                          onChange={(event) =>
-                            update({
-                              ...current,
-                              items: current.items.map((entry, position) =>
-                                position === index
-                                  ? { ...entry, label: event.target.value }
-                                  : entry,
-                              ),
-                            })
-                          }
-                        />
-                      </div>
-                      <div className="template-save-actions">
-                        <button
-                          type="button"
-                          className="secondary"
-                          aria-label={`Sposta su voce ${index + 1}`}
-                          disabled={index === 0}
-                          onClick={() => move(index, -1)}
-                        >
-                          Su
-                        </button>
-                        <button
-                          type="button"
-                          className="secondary"
-                          aria-label={`Sposta giù voce ${index + 1}`}
-                          disabled={index === current.items.length - 1}
-                          onClick={() => move(index, 1)}
-                        >
-                          Giù
-                        </button>
-                        <button
-                          type="button"
-                          className="secondary"
-                          onClick={() =>
-                            update({
-                              ...current,
-                              items: current.items.filter((_, position) => position !== index),
-                            })
-                          }
-                        >
-                          Rimuovi voce
-                        </button>
-                      </div>
-                    </li>
-                  )
-                })}
-              </ol>
+              <p className="muted">
+                Usa Annida per spostare una voce sotto quella precedente e Porta fuori per
+                riportarla al livello superiore. Spostamenti e rimozioni includono le sottovoci.
+              </p>
+              <MenuItemsEditor
+                items={current.items}
+                pages={pages}
+                onChange={(items) => update({ ...current, items })}
+              />
               <button
                 type="button"
                 className="secondary"

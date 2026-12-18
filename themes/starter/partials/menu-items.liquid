@@ -1,0 +1,10 @@
+<ul>
+  {% for item in items %}
+    <li>
+      <a href="{{ item.url }}"{% if item.url == current_url %} aria-current="page"{% endif %}>{{ item.label }}</a>
+      {% if item.children.size > 0 %}
+        {% render partial:menu-items, items: item.children, current_url: current_url %}
+      {% endif %}
+    </li>
+  {% endfor %}
+</ul>

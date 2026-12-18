@@ -9,6 +9,7 @@ export interface MenuItem {
   readonly pageId: string
   readonly locale: string
   readonly label: string
+  readonly children?: readonly MenuItem[]
 }
 
 export interface SiteMenu {
@@ -24,6 +25,12 @@ export interface MenuConfiguration {
 
 export interface MenuSnapshot extends MenuConfiguration {
   readonly version: string
+}
+
+export interface NavigationItem {
+  readonly label: string
+  readonly url: string
+  readonly children?: readonly NavigationItem[]
 }
 
 export class MenuConflictError extends Error {}
@@ -78,8 +85,17 @@ export class MenuWorkspace {
   async navigation(service: ContentOperations, defaultLocale: string) {
     const configuration = await this.read()
     const active = configuration.menus.find((menu) => menu.id === configuration.activeMenuId)
-    const items: { label: string; url: string }[] = []
-    for (const item of active?.items ?? []) {
+    const items = await this.resolveItems(active?.items ?? [], service, defaultLocale)
+    return { name: active?.name ?? '', items }
+  }
+
+  private async resolveItems(
+    entries: readonly MenuItem[],
+    service: ContentOperations,
+    defaultLocale: string,
+  ): Promise<NavigationItem[]> {
+    const items: NavigationItem[] = []
+    for (const item of entries) {
       try {
         const page = await service.get(item.pageId, item.locale)
         if (
@@ -91,6 +107,7 @@ export class MenuWorkspace {
         const published = await service.getPublic('page', item.locale, page.localization.slug)
         if (published.entry.id !== item.pageId) continue
         const slug = encodeURIComponent(published.localization.slug)
+        const children = await this.resolveItems(item.children ?? [], service, defaultLocale)
         items.push({
           label:
             item.label || String(published.revision.document.title ?? published.localization.slug),
@@ -98,11 +115,12 @@ export class MenuWorkspace {
             item.locale === defaultLocale
               ? `/${slug}`
               : `/${encodeURIComponent(item.locale)}/${slug}`,
+          ...(children.length ? { children } : {}),
         })
       } catch (error) {
         if (!(error instanceof ContentNotFoundError)) throw error
       }
     }
-    return { name: active?.name ?? '', items }
+    return items
   }
 }

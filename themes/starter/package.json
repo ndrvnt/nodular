@@ -17,6 +17,7 @@
     "nodular.theme.json",
     "templates",
     "components",
+    "partials",
     "assets"
   ],
   "scripts": {
