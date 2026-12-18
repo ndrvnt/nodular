@@ -1,3 +1,5 @@
+import { MenuWorkspace } from './menu-workspace.js'
+import { registerMenuRoutes } from './routes/menus.js'
 import Fastify from 'fastify'
 import cookie from '@fastify/cookie'
 
@@ -100,7 +102,14 @@ const componentWorkspace = new ComponentWorkspace(
 )
 await componentWorkspace.load()
 
+const menuWorkspace = new MenuWorkspace(new URL('../../../.nodular/menus.json', import.meta.url))
+
 async function renderPublicPage(page: ContentSnapshot): Promise<string> {
+  const activeMenu = await menuWorkspace.navigation(contentService, contentOptions.defaultLocale)
+  const pageUrl =
+    page.localization.locale === contentOptions.defaultLocale
+      ? `/${encodeURIComponent(page.localization.slug)}`
+      : `/${encodeURIComponent(page.localization.locale)}/${encodeURIComponent(page.localization.slug)}`
   const document = page.revision.document
   const tree = Array.isArray(document.blocks) ? document.blocks : []
   const documentSeo =
@@ -123,13 +132,14 @@ async function renderPublicPage(page: ContentSnapshot): Promise<string> {
     context: {
       page: {
         ...document,
+        url: pageUrl,
         body_html: renderRichText(document.body),
         locale: page.localization.locale,
         slug: page.localization.slug,
       },
       seo: { ...documentSeo, title: seoTitle },
       content_for_head: '',
-      navigation: { main: '' },
+      navigation: { main: activeMenu.name ? '[[component:menu]]' : '', active: activeMenu },
     },
   })
 }
@@ -139,6 +149,7 @@ if (postgresConnection) {
 }
 
 registerContentRoutes(app, contentService, authService)
+registerMenuRoutes(app, authService, menuWorkspace, contentService)
 registerPreviewRoutes(app, contentService, authService, renderPublicPage)
 registerContentTypeRoutes(app, contentRegistry, authService)
 registerComponentRoutes(app, authService, themeRegistry, componentWorkspace)

@@ -33,7 +33,10 @@
       "name": "component:hero",
       "type": "component",
       "file": "components/hero.liquid",
-      "defaultProps": { "title": "", "subtitle": "" },
+      "defaultProps": {
+        "title": "",
+        "subtitle": ""
+      },
       "supports": ["hero"]
     },
     {
@@ -41,6 +44,11 @@
       "type": "component",
       "file": "components/counter.liquid",
       "script": "assets/counter.js"
+    },
+    {
+      "name": "component:menu",
+      "type": "component",
+      "file": "components/menu.liquid"
     }
   ],
   "tokens": {

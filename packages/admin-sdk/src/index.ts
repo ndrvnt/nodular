@@ -111,3 +111,21 @@ export class AdminApiClient {
     return this.send<T>(path, { method: 'DELETE' })
   }
 }
+
+export interface NavigationMenuItem {
+  readonly pageId: string
+  readonly locale: string
+  readonly label: string
+}
+
+export interface NavigationMenu {
+  readonly id: string
+  readonly name: string
+  readonly items: readonly NavigationMenuItem[]
+}
+
+export interface NavigationMenuSnapshot {
+  readonly version: string
+  readonly activeMenuId: string | null
+  readonly menus: readonly NavigationMenu[]
+}

@@ -7,7 +7,7 @@
     {{ content_for_head }}
   </head>
   <body>
-    <header>{{ navigation.main }}</header>
+    <header>{{ navigation.main | raw }}</header>
     <main>{{ content | raw }}</main>
   </body>
 </html>

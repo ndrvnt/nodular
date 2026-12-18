@@ -176,3 +176,13 @@ Nel template Liquid si usa `[[component:counter]]`. Nell'editor del contenuto si
 Il componente `counter` mostra la struttura minima HTML + JavaScript. Un form può usare lo stesso meccanismo per l'interfaccia; l'API o il webhook che riceve i dati deve essere definito separatamente.
 
 Nel pannello admin, la sezione **Componenti** permette di modificare i componenti del tema e di crearne altri con nome, HTML/Liquid e JavaScript opzionale. Le modifiche vengono salvate in `.nodular/components/<nome>.json`, applicate subito al renderer e ricaricate al riavvio del server. I file originali del tema restano la base; per distribuire componenti creati nel pannello occorre includere anche la directory `.nodular/components`. Il salvataggio usa una versione per rilevare modifiche concorrenti.
+
+## Menu di navigazione
+
+La sezione **Menu** permette di creare più menu, ordinare le voci e scegliere un solo menu attivo per il sito. Il salvataggio applica insieme tutte le modifiche, incluso il menu attivo. Ogni voce fa riferimento a una pagina e alla sua lingua. L’etichetta vuota usa il titolo pubblicato. Le pagine non pubblicate o rimosse vengono omesse dal sito. Gli URL vengono risolti al rendering e seguono le modifiche degli slug.
+
+Il tema starter include `component:menu`, modificabile nella sezione Componenti. Il layout lo mostra nell’intestazione attraverso `navigation.main`. Lo stesso componente può essere inserito con `[[component:menu]]` nei template o nel corpo delle pagine. Il contesto Liquid espone `navigation.active.name`, `navigation.active.items` (con `label` e `url`) e `page.url`.
+
+`GET /api/admin/v1/menus` restituisce `version`, `activeMenuId` e `menus`. `PUT /api/admin/v1/menus` salva l’intera configurazione con `expectedVersion`, `activeMenuId` e `menus`. Entrambe le route richiedono una sessione. Ogni menu contiene `id`, `name` e `items`, con `pageId`, `locale` e `label`. I conflitti restituiscono `409 VERSION_CONFLICT`.
+
+La configurazione è salvata atomicamente in `.nodular/menus.json`, anche quando i contenuti usano PostgreSQL, seguendo il workspace locale di template e componenti. Questa prima implementazione supporta un solo processo server che scrive nella directory. Conservare `.nodular/` per mantenere menu e personalizzazioni tra avvii e deployment.

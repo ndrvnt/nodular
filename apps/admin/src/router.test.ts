@@ -7,6 +7,7 @@ describe('admin router', () => {
     expect(readAdminRoute('/')).toEqual({ kind: 'dashboard' })
     expect(readAdminRoute('/content')).toEqual({ kind: 'content' })
     expect(readAdminRoute('/templates')).toEqual({ kind: 'templates' })
+    expect(readAdminRoute('/menus')).toEqual({ kind: 'menus' })
     expect(readAdminRoute('/components')).toEqual({ kind: 'components' })
   })
 

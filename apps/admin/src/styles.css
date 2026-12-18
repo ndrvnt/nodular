@@ -890,3 +890,13 @@ button.rich-text-tool:focus-visible {
     width: 100%;
   }
 }
+
+.menu-items {
+  display: grid;
+  gap: 1rem;
+  padding-left: 1.5rem;
+}
+
+.menu-items li {
+  padding-left: 0.25rem;
+}

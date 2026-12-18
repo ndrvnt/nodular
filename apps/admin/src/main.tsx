@@ -1,3 +1,4 @@
+import { MenusPage } from './components/MenusPage.js'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 
@@ -17,6 +18,7 @@ const navigation = [
   { label: 'Dashboard', path: '/', kind: 'dashboard' as const },
   { label: 'Pagine', path: '/content', kind: 'content' as const },
   { label: 'Template', path: '/templates', kind: 'templates' as const },
+  { label: 'Menu', path: '/menus', kind: 'menus' as const },
   { label: 'Componenti', path: '/components', kind: 'components' as const },
 ]
 
@@ -89,6 +91,7 @@ function routeTitle(route: AdminRoute): string {
   if (route.kind === 'content') return 'Pagine'
   if (route.kind === 'content-editor') return route.id ? 'Modifica pagina' : 'Nuova pagina'
   if (route.kind === 'templates') return 'Template'
+  if (route.kind === 'menus') return 'Menu'
   if (route.kind === 'components') return 'Componenti'
   return 'Dashboard'
 }
@@ -134,6 +137,7 @@ function App() {
       )
     }
     if (route.kind === 'templates') return <TemplatesPage />
+    if (route.kind === 'menus') return <MenusPage />
     if (route.kind === 'components') return <ComponentsPage />
     return <DashboardPage onNavigate={navigate} />
   }
