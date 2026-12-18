@@ -100,6 +100,7 @@ export function registerContentTypeRoutes(
   app: FastifyInstance,
   registry: ContentTypeRegistry,
   auth: AuthService,
+  pageTemplates?: () => readonly string[],
 ): void {
   app.get(
     '/api/admin/v1/content/types',
@@ -113,7 +114,13 @@ export function registerContentTypeRoutes(
         version: definition.version,
         localized: definition.localized,
         public: definition.public,
-        fields: definition.fields.map(serializeField),
+        fields: definition.fields.map((field) =>
+          serializeField(
+            definition.name === 'page' && field.name === 'template' && pageTemplates
+              ? { ...field, options: pageTemplates() }
+              : field,
+          ),
+        ),
       })),
   )
 }

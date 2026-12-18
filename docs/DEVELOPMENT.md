@@ -188,3 +188,20 @@ Il tema starter include `component:menu`, modificabile nella sezione Componenti.
 La configurazione è salvata atomicamente in `.nodular/menus.json`, anche quando i contenuti usano PostgreSQL, seguendo il workspace locale di template e componenti. Questa prima implementazione supporta un solo processo server che scrive nella directory. Conservare `.nodular/` per mantenere menu e personalizzazioni tra avvii e deployment.
 
 Il componente menu include gli stili e lo script `assets/menu.js`. Sopra 48 rem, i sottomenu si aprono al passaggio del mouse o con il pulsante accanto al link. Su mobile, il pulsante Menu apre il pannello hamburger e i pulsanti delle sottovoci espandono i singoli rami. I link dei padri restano navigabili. Tab segue i controlli visibili, Freccia giù sul pulsante porta al primo link del sottomenu, Escape chiude il ramo corrente e riporta il focus al pulsante. Click esterno e cambio di breakpoint chiudono i pannelli. Le istanze multiple hanno identificativi separati. Senza JavaScript tutte le voci rimangono visibili.
+
+## Temi installati e tema attivo
+
+La sezione **Temi** permette di scaricare un tema base in ZIP, caricare più temi e attivarne uno alla volta. Il tema scaricato ha `name: "my-theme"`: usare un identificativo unico con lettere minuscole, numeri e trattini nel file `nodular.theme.json`. Il nome identifica il tema installato. Lo ZIP può contenere i file nella radice o in una singola cartella. Un nome già presente viene rifiutato.
+
+Il tema deve dichiarare `layout:default` e `page:default`. Ogni template dichiara nome, tipo e file Liquid. Il manifest mantiene il formato descritto nell’architettura, con `assets`, `tokens`, `script` dei componenti e relativi `defaultProps`. Le risorse CSS e gli script globali sono inseriti in `content_for_head`, da rendere nel layout con `{{ content_for_head | raw }}`. Le risorse pubbliche dichiarate nel manifest sono disponibili sotto `/api/public/v1/themes/:id/assets/<percorso-nel-tema>`. Gli script dei componenti vengono inclusi solo quando servono, con URL che identificano il tema (`/api/public/v1/themes/:id/components/:name.js`). In questo modo una pagina già caricata continua a usare lo script del proprio tema anche se cambia il tema attivo. Le route precedenti dei componenti restano disponibili per compatibilità.
+
+Il caricamento accetta ZIP fino a 10 MB, con massimo 1000 file e 30 MB dopo la decompressione. Prima dell’installazione vengono controllati manifest, percorsi, file dichiarati e sintassi Liquid. L’installazione aggiunge il tema all’elenco. Per attivarlo occorre usare **Attiva tema**. Prima del cambio vengono renderizzate le pagine pubblicate: un tema con componenti mancanti o altri errori viene rifiutato mantenendo il tema corrente. I temi contengono codice browser trusted e devono provenire da una fonte controllata.
+
+I temi caricati vengono conservati in `.nodular/themes/<nome>/`. La selezione attiva è persistita in `.nodular/theme.json`. Le modifiche agli editor di template e componenti sono isolate per tema in `.nodular/theme-overrides/<nome>/`. Lo starter mantiene i percorsi precedenti `.nodular/templates/` e `.nodular/components/`, preservando le personalizzazioni esistenti. Conservare l’intera directory `.nodular/` per il backup e il deployment. Questa implementazione prevede un solo processo server che gestisce le modifiche locali.
+
+Le route admin richiedono una sessione:
+
+- `GET /api/admin/v1/themes` restituisce temi, tema attivo e versione della selezione;
+- `POST /api/admin/v1/themes` riceve lo ZIP binario con `Content-Type: application/zip`;
+- `POST /api/admin/v1/themes/:id/activate` riceve `expectedVersion` e applica il cambio dopo la validazione;
+- `GET /api/admin/v1/themes/base.zip` scarica il pacchetto base con istruzioni.

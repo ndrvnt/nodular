@@ -20,17 +20,18 @@ const componentBody = Type.Object({
 export function registerComponentRoutes(
   app: FastifyInstance,
   auth: AuthService,
-  registry: TemplateRegistry,
-  workspace: ComponentWorkspace,
+  registry: TemplateRegistry | (() => TemplateRegistry),
+  workspace: ComponentWorkspace | (() => ComponentWorkspace),
 ): void {
+  const currentWorkspace = () => (typeof workspace === 'function' ? workspace() : workspace)
   const guard = { preHandler: requireSession(auth) }
-  app.get('/api/admin/v1/components', guard, async () => workspace.list())
+  app.get('/api/admin/v1/components', guard, async () => currentWorkspace().list())
   app.get<{ Params: { name: string } }>(
     '/api/admin/v1/components/:name',
     { ...guard, schema: { params: nameParams } },
     async (request, reply) => {
       try {
-        return workspace.get(request.params.name)
+        return currentWorkspace().get(request.params.name)
       } catch (error) {
         if (error instanceof ComponentNotFoundError) {
           return reply.code(404).send({ code: 'COMPONENT_NOT_FOUND' })
@@ -50,7 +51,7 @@ export function registerComponentRoutes(
         return reply
           .code(201)
           .send(
-            await workspace.create(
+            await currentWorkspace().create(
               request.body.name,
               request.body.source,
               request.body.scriptSource,
@@ -84,7 +85,7 @@ export function registerComponentRoutes(
     },
     async (request, reply) => {
       try {
-        return await workspace.save(
+        return await currentWorkspace().save(
           request.params.name,
           request.body.source,
           request.body.scriptSource,
@@ -108,11 +109,12 @@ export function registerComponentRoutes(
   app.get<{ Params: { name: string } }>(
     '/api/public/v1/components/:name.js',
     async (request, reply) => {
+      const currentRegistry = typeof registry === 'function' ? registry() : registry
       const name = request.params.name
       if (!/^[a-z][a-z0-9-]*$/.test(name)) return reply.code(404).send()
       const key = `component:${name}`
-      if (!registry.has(key)) return reply.code(404).send()
-      const template = registry.get(key)
+      if (!currentRegistry.has(key)) return reply.code(404).send()
+      const template = currentRegistry.get(key)
       if (template.manifest.type !== 'component' || template.scriptSource === undefined) {
         return reply.code(404).send()
       }

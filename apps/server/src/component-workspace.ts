@@ -26,6 +26,7 @@ export class ComponentWorkspace {
     private readonly registry: TemplateRegistry,
     private readonly liquid: LiquidRenderer,
     directory: URL,
+    private readonly versionScope = '',
   ) {
     this.directory = fileURLToPath(directory)
   }
@@ -125,6 +126,7 @@ export class ComponentWorkspace {
       source: component.source,
       scriptSource,
       version: createHash('sha256')
+        .update(this.versionScope)
         .update(JSON.stringify([component.source, scriptSource]))
         .digest('hex'),
     }

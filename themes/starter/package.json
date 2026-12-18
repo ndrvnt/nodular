@@ -21,6 +21,6 @@
     "assets"
   ],
   "scripts": {
-    "lint": "prettier --check package.json nodular.theme.json assets"
+    "lint": "prettier --ignore-path ../../.prettierignore --check package.json nodular.theme.json assets"
   }
 }

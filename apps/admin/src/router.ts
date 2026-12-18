@@ -7,6 +7,7 @@ export type AdminRoute =
   | { readonly kind: 'templates' }
   | { readonly kind: 'components' }
   | { readonly kind: 'menus' }
+  | { readonly kind: 'themes' }
 
 function withoutAdminPrefix(pathname: string): string {
   const path = pathname.replace(/\/+$/, '') || '/'
@@ -27,6 +28,7 @@ export function readAdminRoute(pathname = window.location.pathname): AdminRoute 
     if (!segments[1] || segments[1] === 'new') return { kind: 'content-editor' }
     return { kind: 'content-editor', id: segments[1] }
   }
+  if (path === '/themes') return { kind: 'themes' }
   if (path === '/templates') return { kind: 'templates' }
   if (path === '/menus') return { kind: 'menus' }
   if (path === '/components') return { kind: 'components' }

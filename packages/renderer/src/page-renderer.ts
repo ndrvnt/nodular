@@ -2,7 +2,10 @@ import type { LiquidRenderer } from './liquid-renderer.js'
 import type { ComponentNode, PageRenderInput, RenderContext } from './types.js'
 
 export class PageRenderer {
-  public constructor(private readonly renderer: LiquidRenderer) {}
+  public constructor(
+    private readonly renderer: LiquidRenderer,
+    private readonly componentScriptBasePath = '/api/public/v1/components',
+  ) {}
 
   async render(input: PageRenderInput): Promise<string> {
     const used = new Set<string>()
@@ -19,7 +22,7 @@ export class PageRenderer {
       .filter((name) => this.renderer.registry.get(`component:${name}`).scriptSource)
       .map(
         (name) =>
-          `<script type="module" src="/api/public/v1/components/${encodeURIComponent(name)}.js"></script>`,
+          `<script type="module" src="${this.componentScriptBasePath}/${encodeURIComponent(name)}.js"></script>`,
       )
       .join('')
     return scripts && /<\/body\s*>/i.test(html)

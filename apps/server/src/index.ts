@@ -1,3 +1,5 @@
+import { ThemeWorkspace, type ThemeRuntime } from './theme-workspace.js'
+import { registerThemeRoutes } from './routes/themes.js'
 import { MenuWorkspace } from './menu-workspace.js'
 import { registerMenuRoutes } from './routes/menus.js'
 import Fastify from 'fastify'
@@ -14,7 +16,7 @@ import {
   PostgresUserIdentityResolver,
   createPostgresConnection,
 } from '@nodular/storage-postgres'
-import { LiquidRenderer, PageRenderer, loadTheme, renderRichText } from '@nodular/renderer'
+import { renderRichText } from '@nodular/renderer'
 import { AuthService, InMemoryInviteStore, InMemorySessionStore } from '@nodular/auth'
 import { connectRedisSessionStore } from '@nodular/auth-redis'
 
@@ -27,8 +29,6 @@ import { registerHomeRoute } from './routes/home.js'
 import { registerPublicContentRoutes } from './routes/public-content.js'
 import { createSiteContext, registerSiteRoutes } from './routes/site.js'
 import { registerTemplateRoutes } from './routes/templates.js'
-import { TemplateWorkspace } from './template-workspace.js'
-import { ComponentWorkspace } from './component-workspace.js'
 
 const app = Fastify({ logger: { redact: ['req.url'] } })
 await app.register(cookie)
@@ -84,27 +84,20 @@ const contentService = postgresConnection
     )
   : new InMemoryContentService(contentRegistry, contentOptions)
 
-const themeRegistry = await loadTheme(
-  new URL('../../../themes/starter/nodular.theme.json', import.meta.url),
+const themes = new ThemeWorkspace(
+  new URL('../../../themes/', import.meta.url),
+  new URL('../../../.nodular/', import.meta.url),
 )
-const liquidRenderer = new LiquidRenderer(themeRegistry)
-const pageRenderer = new PageRenderer(liquidRenderer)
-const templateWorkspace = new TemplateWorkspace(
-  themeRegistry,
-  liquidRenderer,
-  new URL('../../../.nodular/templates/', import.meta.url),
-)
-await templateWorkspace.load()
-const componentWorkspace = new ComponentWorkspace(
-  themeRegistry,
-  liquidRenderer,
-  new URL('../../../.nodular/components/', import.meta.url),
-)
-await componentWorkspace.load()
+await themes.initialize()
 
 const menuWorkspace = new MenuWorkspace(new URL('../../../.nodular/menus.json', import.meta.url))
 
 async function renderPublicPage(page: ContentSnapshot): Promise<string> {
+  return renderWithTheme(themes.active, page)
+}
+
+async function renderWithTheme(theme: ThemeRuntime, page: ContentSnapshot): Promise<string> {
+  const { registry: themeRegistry, renderer: pageRenderer } = theme
   const activeMenu = await menuWorkspace.navigation(contentService, contentOptions.defaultLocale)
   const pageUrl =
     page.localization.locale === contentOptions.defaultLocale
@@ -138,8 +131,11 @@ async function renderPublicPage(page: ContentSnapshot): Promise<string> {
         slug: page.localization.slug,
       },
       seo: { ...documentSeo, title: seoTitle },
-      content_for_head: '',
-      navigation: { main: activeMenu.name ? '[[component:menu]]' : '', active: activeMenu },
+      content_for_head: theme.head,
+      navigation: {
+        main: activeMenu.name && themeRegistry.has('component:menu') ? '[[component:menu]]' : '',
+        active: activeMenu,
+      },
     },
   })
 }
@@ -151,10 +147,22 @@ if (postgresConnection) {
 registerContentRoutes(app, contentService, authService)
 registerMenuRoutes(app, authService, menuWorkspace, contentService)
 registerPreviewRoutes(app, contentService, authService, renderPublicPage)
-registerContentTypeRoutes(app, contentRegistry, authService)
-registerComponentRoutes(app, authService, themeRegistry, componentWorkspace)
+registerContentTypeRoutes(app, contentRegistry, authService, () =>
+  themes.active.templates.list().map((template) => template.name),
+)
+registerComponentRoutes(
+  app,
+  authService,
+  () => themes.active.registry,
+  () => themes.active.components,
+)
 registerSiteRoutes(app, authService, siteContext)
-registerTemplateRoutes(app, authService, templateWorkspace)
+registerTemplateRoutes(app, authService, () => themes.active.templates)
+registerThemeRoutes(app, authService, themes, async (theme) => {
+  for (const page of await contentService.list('page')) {
+    if (page.localization.status === 'published') await renderWithTheme(theme, page)
+  }
+})
 registerHomeRoute(app, contentService, contentOptions.defaultLocale, renderPublicPage)
 registerPublicContentRoutes(app, contentService, contentOptions.defaultLocale, renderPublicPage)
 

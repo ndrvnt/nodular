@@ -85,6 +85,14 @@ export class AdminApiClient {
     return (payload ?? undefined) as T
   }
 
+  upload<T>(path: string, file: Blob): Promise<T> {
+    return this.send<T>(path, {
+      method: 'POST',
+      headers: { 'content-type': 'application/zip' },
+      body: file,
+    })
+  }
+
   get<T>(path: string): Promise<T> {
     return this.send<T>(path)
   }
@@ -129,4 +137,16 @@ export interface NavigationMenuSnapshot {
   readonly version: string
   readonly activeMenuId: string | null
   readonly menus: readonly NavigationMenu[]
+}
+
+export interface ThemeList {
+  readonly activeThemeId: string
+  readonly version: string
+  readonly themes: readonly {
+    readonly id: string
+    readonly name: string
+    readonly version: string
+    readonly active: boolean
+    readonly error?: string
+  }[]
 }

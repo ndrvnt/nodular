@@ -21,6 +21,7 @@ export class TemplateWorkspace {
     private readonly registry: TemplateRegistry,
     private readonly liquid: LiquidRenderer,
     directory: URL,
+    private readonly versionScope = '',
   ) {
     this.directory = fileURLToPath(directory)
   }
@@ -71,6 +72,6 @@ export class TemplateWorkspace {
   }
 
   private version(source: string): string {
-    return createHash('sha256').update(source).digest('hex')
+    return createHash('sha256').update(this.versionScope).update(source).digest('hex')
   }
 }

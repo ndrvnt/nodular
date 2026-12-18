@@ -6,6 +6,7 @@ describe('admin router', () => {
   it('resolves the main sections', () => {
     expect(readAdminRoute('/')).toEqual({ kind: 'dashboard' })
     expect(readAdminRoute('/content')).toEqual({ kind: 'content' })
+    expect(readAdminRoute('/themes')).toEqual({ kind: 'themes' })
     expect(readAdminRoute('/templates')).toEqual({ kind: 'templates' })
     expect(readAdminRoute('/menus')).toEqual({ kind: 'menus' })
     expect(readAdminRoute('/components')).toEqual({ kind: 'components' })

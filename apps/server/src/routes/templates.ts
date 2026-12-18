@@ -14,16 +14,17 @@ const updateBody = Type.Object({
 export function registerTemplateRoutes(
   app: FastifyInstance,
   auth: AuthService,
-  workspace: TemplateWorkspace,
+  workspace: TemplateWorkspace | (() => TemplateWorkspace),
 ): void {
+  const currentWorkspace = () => (typeof workspace === 'function' ? workspace() : workspace)
   const guard = { preHandler: requireSession(auth) }
-  app.get('/api/admin/v1/templates', guard, async () => workspace.list())
+  app.get('/api/admin/v1/templates', guard, async () => currentWorkspace().list())
   app.put<{ Params: { name: string }; Body: { source: string; expectedVersion: string } }>(
     '/api/admin/v1/templates/:name',
     { ...guard, schema: { params: Type.Object({ name: Type.String() }), body: updateBody } },
     async (request, reply) => {
       try {
-        return await workspace.save(
+        return await currentWorkspace().save(
           request.params.name,
           request.body.source,
           request.body.expectedVersion,
