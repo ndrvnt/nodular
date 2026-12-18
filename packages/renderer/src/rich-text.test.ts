@@ -18,6 +18,40 @@ describe('TipTap rich text rendering', () => {
     ).toBe('<h2>Titolo</h2><p><strong>Ciao</strong></p>')
   })
 
+  it('renders alignment, links and added marks while rejecting unsafe attributes', () => {
+    const text = (href: string) => ({
+      type: 'text',
+      text: 'Link',
+      marks: [{ type: 'link', attrs: { href, target: '_blank' } }, { type: 'underline' }],
+    })
+    expect(
+      renderRichText({
+        type: 'doc',
+        content: [
+          {
+            type: 'heading',
+            attrs: { level: 6, textAlign: 'center' },
+            content: [text('/pagina?a=1&b=2')],
+          },
+          {
+            type: 'paragraph',
+            attrs: { textAlign: 'right' },
+            content: [
+              { type: 'text', text: '2', marks: [{ type: 'superscript' }, { type: 'highlight' }] },
+            ],
+          },
+          {
+            type: 'paragraph',
+            attrs: { textAlign: 'left;color:red' },
+            content: [text('javascript:alert(1)'), text('//unsafe.test'), text('/\\unsafe.test')],
+          },
+        ],
+      }),
+    ).toBe(
+      '<h6 style="text-align: center"><u><a href="/pagina?a=1&amp;b=2" target="_blank" rel="noopener noreferrer">Link</a></u></h6><p style="text-align: right"><mark><sup>2</sup></mark></p><p><u>Link</u><u>Link</u><u>Link</u></p>',
+    )
+  })
+
   it('escapes text and ignores arbitrary nodes and attributes', () => {
     expect(
       renderRichText({

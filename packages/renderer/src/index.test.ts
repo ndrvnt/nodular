@@ -104,6 +104,19 @@ describe('renderer', () => {
     ).rejects.toThrow('Recursive component')
   })
 
+  it('permette un ciclo con proprietà opzionali assenti usando default', async () => {
+    const registry = new TemplateRegistry().register({
+      manifest: { name: 'component:list', type: 'component', file: 'list.liquid' },
+      source:
+        "{% assign items = props.items | default: '' %}{% for item in items %}{{ item }}{% endfor %}",
+    })
+    const renderer = new LiquidRenderer(registry)
+    await expect(renderer.render('component:list', { props: {} })).resolves.toBe('')
+    await expect(
+      renderer.render('component:list', { props: { items: ['Uno', '<Due>'] } }),
+    ).resolves.toBe('Uno&lt;Due&gt;')
+  })
+
   it('firma e verifica preview a scadenza', () => {
     const service = new PreviewTokenService('a'.repeat(32))
     const token = service.sign({ path: '/it/preview', expiresAt: Date.now() + 10_000 })

@@ -1,3 +1,9 @@
+import Link from '@tiptap/extension-link'
+import TextAlign from '@tiptap/extension-text-align'
+import Underline from '@tiptap/extension-underline'
+import Highlight from '@tiptap/extension-highlight'
+import Subscript from '@tiptap/extension-subscript'
+import Superscript from '@tiptap/extension-superscript'
 import { Node, type Editor, type JSONContent } from '@tiptap/core'
 import { EditorContent, useEditor } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
@@ -45,6 +51,87 @@ interface Tool {
 const tools: readonly Tool[][] = [
   [
     {
+      label: 'U',
+      title: 'Sottolineato',
+      run: (e) => {
+        e.chain().focus().toggleUnderline().run()
+      },
+      can: (e) => e.can().toggleUnderline(),
+      active: (e) => e.isActive('underline'),
+    },
+    {
+      label: 'Evidenzia',
+      title: 'Evidenziato',
+      run: (e) => {
+        e.chain().focus().toggleHighlight().run()
+      },
+      can: (e) => e.can().toggleHighlight(),
+      active: (e) => e.isActive('highlight'),
+    },
+    {
+      label: 'x₂',
+      title: 'Pedice',
+      run: (e) => {
+        e.chain().focus().unsetSuperscript().toggleSubscript().run()
+      },
+      can: (e) => e.can().toggleSubscript(),
+      active: (e) => e.isActive('subscript'),
+    },
+    {
+      label: 'x²',
+      title: 'Apice',
+      run: (e) => {
+        e.chain().focus().unsetSubscript().toggleSuperscript().run()
+      },
+      can: (e) => e.can().toggleSuperscript(),
+      active: (e) => e.isActive('superscript'),
+    },
+  ],
+  (['left', 'center', 'right', 'justify'] as const).map((alignment, index) => ({
+    label: ['Sinistra', 'Centro', 'Destra', 'Giustificato'][index]!,
+    title: ['Allinea a sinistra', 'Allinea al centro', 'Allinea a destra', 'Giustifica'][index]!,
+    run: (e) => {
+      e.chain().focus().setTextAlign(alignment).run()
+    },
+    can: (e) => e.can().setTextAlign(alignment),
+    active: (e) => e.isActive({ textAlign: alignment }),
+  })),
+  [
+    {
+      label: 'Rientra',
+      title: 'Aumenta rientro elenco',
+      run: (e) => {
+        e.chain().focus().sinkListItem('listItem').run()
+      },
+      can: (e) => e.can().sinkListItem('listItem'),
+    },
+    {
+      label: 'Riduci rientro',
+      title: 'Riduci rientro elenco',
+      run: (e) => {
+        e.chain().focus().liftListItem('listItem').run()
+      },
+      can: (e) => e.can().liftListItem('listItem'),
+    },
+    {
+      label: 'A capo',
+      title: 'Interruzione di riga',
+      run: (e) => {
+        e.chain().focus().setHardBreak().run()
+      },
+      can: (e) => e.can().setHardBreak(),
+    },
+    {
+      label: 'Rimuovi formato',
+      title: 'Rimuovi formattazione',
+      run: (e) => {
+        e.chain().focus().unsetAllMarks().clearNodes().unsetTextAlign().run()
+      },
+      can: () => true,
+    },
+  ],
+  [
+    {
       label: 'P',
       title: 'Paragrafo',
       run: (editor) => {
@@ -53,7 +140,7 @@ const tools: readonly Tool[][] = [
       can: (editor) => editor.can().chain().focus().setParagraph().run(),
       active: (editor) => editor.isActive('paragraph'),
     },
-    ...([1, 2, 3] as const).map((level): Tool => ({
+    ...([1, 2, 3, 4, 5, 6] as const).map((level): Tool => ({
       label: `H${level}`,
       title: `Titolo ${level}`,
       run: (editor) => {
@@ -168,11 +255,26 @@ const tools: readonly Tool[][] = [
 ]
 
 export function BlockEditor({ value, onChange, editable = true }: BlockEditorProps) {
+  const [linkUrl, setLinkUrl] = useState('')
+  const [linkOpen, setLinkOpen] = useState(false)
+  const [linkError, setLinkError] = useState('')
   const [, refreshToolbar] = useState(0)
   const [components, setComponents] = useState<readonly AvailableComponent[]>([])
   const [selectedComponent, setSelectedComponent] = useState('')
   const editor = useEditor({
-    extensions: [StarterKit, ComponentBlock],
+    extensions: [
+      StarterKit,
+      ComponentBlock,
+      Link.configure({
+        openOnClick: false,
+        HTMLAttributes: { target: null, rel: 'noopener noreferrer' },
+      }),
+      TextAlign.configure({ types: ['heading', 'paragraph'] }),
+      Underline,
+      Highlight,
+      Subscript,
+      Superscript,
+    ],
     content: value,
     editable,
     onUpdate: ({ editor: currentEditor }) => onChange(currentEditor.getJSON()),
@@ -243,6 +345,28 @@ export function BlockEditor({ value, onChange, editable = true }: BlockEditorPro
               ))}
             </div>
           ))}
+          <div className="rich-text-tool-group">
+            <button
+              type="button"
+              className={`rich-text-tool${editor.isActive('link') ? ' is-active' : ''}`}
+              aria-pressed={editor.isActive('link')}
+              onClick={() => {
+                setLinkUrl(String(editor.getAttributes('link').href ?? ''))
+                setLinkError('')
+                setLinkOpen(true)
+              }}
+            >
+              Link
+            </button>
+            <button
+              type="button"
+              className="rich-text-tool"
+              disabled={!editor.isActive('link')}
+              onClick={() => editor.chain().focus().extendMarkRange('link').unsetLink().run()}
+            >
+              Rimuovi link
+            </button>
+          </div>
           {components.length > 0 ? (
             <div className="rich-text-tool-group">
               <select
@@ -271,6 +395,53 @@ export function BlockEditor({ value, onChange, editable = true }: BlockEditorPro
               </button>
             </div>
           ) : null}
+        </div>
+      ) : null}
+      {editable && editor && linkOpen ? (
+        <div className="rich-text-toolbar" role="group" aria-label="Modifica link">
+          <label>
+            Indirizzo link{' '}
+            <input
+              type="text"
+              value={linkUrl}
+              onChange={(event) => setLinkUrl(event.target.value)}
+              placeholder="https:// oppure /pagina"
+            />
+          </label>
+          <button
+            type="button"
+            onClick={() => {
+              const href = linkUrl.trim()
+              if (
+                !/^(https?:\/\/|mailto:|tel:|\/(?!\/)|#)/i.test(href) ||
+                Array.from(href).some(
+                  (character) =>
+                    character.charCodeAt(0) <= 32 ||
+                    character.charCodeAt(0) === 127 ||
+                    character === String.fromCharCode(92),
+                )
+              ) {
+                setLinkError(
+                  'Inserisci un URL http, https, mailto, tel, un percorso /pagina o un’ancora #sezione.',
+                )
+                return
+              }
+              editor.chain().focus().extendMarkRange('link').setLink({ href }).run()
+              setLinkOpen(false)
+            }}
+          >
+            Applica link
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setLinkOpen(false)
+              editor.commands.focus()
+            }}
+          >
+            Annulla
+          </button>
+          {linkError ? <p role="alert">{linkError}</p> : null}
         </div>
       ) : null}
       <EditorContent editor={editor} />

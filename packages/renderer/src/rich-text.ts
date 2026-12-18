@@ -38,19 +38,24 @@ function renderNodes(value: unknown, depth: number): string {
 
 function renderNode(node: RichTextNode, depth: number): string {
   const content = renderNodes(node.content, depth)
+  const attrs =
+    node.attrs && typeof node.attrs === 'object' ? (node.attrs as Record<string, unknown>) : {}
+  const alignment = ['left', 'center', 'right', 'justify'].includes(String(attrs.textAlign))
+    ? ` style="text-align: ${attrs.textAlign}"`
+    : ''
   switch (node.type) {
     case 'doc':
       return content
     case 'paragraph':
-      return `<p>${content}</p>`
+      return `<p${alignment}>${content}</p>`
     case 'heading': {
       const level =
         typeof node.attrs === 'object' && node.attrs !== null && 'level' in node.attrs
           ? node.attrs.level
           : undefined
-      return level === 1 || level === 2 || level === 3
-        ? `<h${level}>${content}</h${level}>`
-        : `<p>${content}</p>`
+      return typeof level === 'number' && Number.isInteger(level) && level >= 1 && level <= 6
+        ? `<h${level}${alignment}>${content}</h${level}>`
+        : `<p${alignment}>${content}</p>`
     }
     case 'bulletList':
       return `<ul>${content}</ul>`
@@ -81,15 +86,42 @@ function renderNode(node: RichTextNode, depth: number): string {
       const marks = nodes(node.marks)
       for (const mark of marks) {
         const tag =
-          mark.type === 'bold'
-            ? 'strong'
-            : mark.type === 'italic'
-              ? 'em'
-              : mark.type === 'strike'
-                ? 's'
-                : mark.type === 'code'
-                  ? 'code'
-                  : undefined
+          mark.type === 'underline'
+            ? 'u'
+            : mark.type === 'highlight'
+              ? 'mark'
+              : mark.type === 'subscript'
+                ? 'sub'
+                : mark.type === 'superscript'
+                  ? 'sup'
+                  : mark.type === 'bold'
+                    ? 'strong'
+                    : mark.type === 'italic'
+                      ? 'em'
+                      : mark.type === 'strike'
+                        ? 's'
+                        : mark.type === 'code'
+                          ? 'code'
+                          : undefined
+        if (mark.type === 'link') {
+          const attrs =
+            mark.attrs && typeof mark.attrs === 'object'
+              ? (mark.attrs as Record<string, unknown>)
+              : {}
+          const href = attrs.href
+          if (
+            typeof href === 'string' &&
+            /^(https?:\/\/|mailto:|tel:|\/(?!\/)|#)/i.test(href) &&
+            !Array.from(href).some(
+              (character) =>
+                character.charCodeAt(0) <= 32 ||
+                character.charCodeAt(0) === 127 ||
+                character === String.fromCharCode(92),
+            )
+          ) {
+            html = `<a href="${escapeHtml(href)}"${attrs.target === '_blank' ? ' target="_blank" rel="noopener noreferrer"' : ''}>${html}</a>`
+          }
+        }
         if (tag) html = `<${tag}>${html}</${tag}>`
       }
       return html

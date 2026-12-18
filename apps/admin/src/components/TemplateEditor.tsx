@@ -33,7 +33,8 @@ export function TemplateEditor({
     },
     {
       label: 'Ciclo for',
-      value: '{% for item in props.items %}\n  {{ item | escape }}\n{% endfor %}',
+      value:
+        '{% assign items = props.items | default: "" %}\n{% for item in items %}\n  {{ item }}\n{% endfor %}',
     },
     { label: 'Variabile assign', value: '{% assign title = props.title | default: page.title %}' },
     { label: 'Commento', value: '{% comment %}\n  Commento\n{% endcomment %}' },

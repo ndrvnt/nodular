@@ -1,4 +1,4 @@
-import { mkdtemp, rm } from 'node:fs/promises'
+import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -149,6 +149,7 @@ describe('component routes', () => {
         new LiquidRenderer(restoredRegistry),
         pathToFileURL(`${root}/`),
       )
+      await writeFile(join(root, '._footer.json'), Buffer.from([0, 5, 22, 7]))
       await restored.load()
       expect(restored.get('new').source).toBe('<p>Updated</p>')
       expect(restored.get('counter').source).toBe('<button>Edited</button>')

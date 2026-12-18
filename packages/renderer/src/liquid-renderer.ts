@@ -13,6 +13,7 @@ export class LiquidRenderer implements TemplateRenderer {
   public constructor(public readonly registry: TemplateRegistry) {
     this.engine = new Liquid({
       strictVariables: true,
+      lenientIf: true,
       ownPropertyOnly: true,
       dynamicPartials: false,
       outputEscape: 'escape',

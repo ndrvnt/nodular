@@ -49,7 +49,9 @@ export class ComponentWorkspace {
       if ((error as NodeJS.ErrnoException).code === 'ENOENT') return
       throw error
     }
-    for (const file of files.filter((entry) => entry.endsWith('.json')).sort()) {
+    for (const file of files
+      .filter((entry) => !entry.startsWith('._') && entry.endsWith('.json'))
+      .sort()) {
       const name = file.slice(0, -5)
       if (!validName.test(name)) throw new Error(`Invalid component file: ${file}`)
       const saved = JSON.parse(await readFile(this.path(name), 'utf8')) as unknown
